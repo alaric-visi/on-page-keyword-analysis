@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>On-Page Keyword Analysis</title>
+    <meta
+      name="description"
+      content="Analyse a web page’s keywords, related terms and readability, check on-page SEO and where your target keyword appears, and see what to fix first."
+    />
+    <meta name="keyword-analyser-proxy" content="/api/fetch-page" />
+  </head>
+  <body>
+<div class="app-container" id="keyword-analyser-studio">
+  <a class="skip-link" href="#results-container">Skip to results</a>
+
+  <!-- Top Studio Header (Full Width) -->
+  <header class="app-header">
+    <div class="header-left">
+      <div class="title-group">
+        <h1 class="app-title">
+          <svg class="header-icon text-cyan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+          On-Page Keyword Analysis
+        </h1>
+      </div>
+
+      <div class="header-divider" aria-hidden="true"></div>
+
+      <!-- Quick Metrics in Header -->
+      <div class="header-metrics" id="header-metrics">
+        <span class="header-pill" id="metric-score">Score &mdash;</span>
+        <span aria-hidden="true">&middot;</span>
+        <span class="header-pill" id="metric-words">0 words</span>
+        <span aria-hidden="true">&middot;</span>
+        <span class="header-pill" id="metric-terms">0 terms</span>
+      </div>
+
+      <button type="button" class="btn btn-sm btn-about-header" id="btn-about" aria-label="About Keyword Analyser" aria-haspopup="dialog" title="About Keyword Analyser">
+        <svg class="icon-sm text-cyan" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <span class="btn-text-wide">About</span>
+      </button>
+    </div>
+
+    <!-- View Switcher -->
+    <div class="header-center">
+      <div role="group" aria-label="View mode" class="segmented-control">
+        <button type="button" class="segment-btn active" data-view="split" id="view-split-btn" aria-pressed="true">Split View</button>
+        <button type="button" class="segment-btn" data-view="input" id="view-input-btn" aria-pressed="false">Input</button>
+        <button type="button" class="segment-btn" data-view="output" id="view-output-btn" aria-pressed="false">Results</button>
+      </div>
+    </div>
+
+    <!-- Header Right Actions -->
+    <div class="header-right">
+      <button type="button" class="btn btn-sm" id="btn-share" disabled title="Copy shareable link">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+        </svg>
+        <span class="btn-text-wide">Copy link</span>
+      </button>
+
+      <button type="button" class="btn btn-sm" id="btn-print" disabled title="Print analysis report">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <polyline points="6 9 6 2 18 2 18 9"></polyline>
+          <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+          <rect x="6" y="14" width="12" height="8"></rect>
+        </svg>
+        <span class="btn-text-wide">Print report</span>
+      </button>
+
+      <button type="button" class="btn btn-sm" id="btn-copy" disabled title="Copy report as Markdown">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+        </svg>
+        <span class="btn-text-wide">Copy report</span>
+      </button>
+
+      <div class="dropdown-wrapper">
+        <button type="button" class="btn btn-sm" id="btn-export" aria-haspopup="menu" aria-expanded="false" aria-controls="export-menu" disabled>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Export</span>
+        </button>
+        <div class="dropdown-menu" id="export-menu" role="menu" aria-labelledby="btn-export">
+          <button type="button" class="dropdown-item" data-format="csv" role="menuitem" tabindex="-1">Export CSV</button>
+          <button type="button" class="dropdown-item" data-format="json" role="menuitem" tabindex="-1">Export JSON</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Studio Workspace (Split View) -->
+  <main class="workspace" id="workspace">
+    <!-- LEFT PANEL: SOURCE DOCUMENT & CONTROLS -->
+    <section class="panel panel-input" id="panel-input" aria-labelledby="panel-input-title">
+      <div class="panel-header">
+        <div class="panel-title-wrap">
+          <h2 class="panel-title" id="panel-input-title">Source &amp; Settings</h2>
+          <span class="panel-meta" id="input-mode-tag">URL Mode</span>
+        </div>
+        <div class="panel-actions">
+          <select id="select-presets" class="select-input select-compact" aria-label="Load a sample article">
+            <option value="" disabled selected>Sample articles</option>
+          </select>
+          <button type="button" class="btn btn-xs" id="btn-clear-input" title="Clear input">Clear</button>
+        </div>
+      </div>
+
+      <div class="panel-body">
+        <!-- Input Mode Tabs -->
+        <div class="input-mode-tabs" role="tablist" aria-label="Input type">
+          <button type="button" class="mode-tab active" data-mode="url" role="tab" id="tab-url" aria-selected="true" aria-controls="url-wrapper">Webpage URL</button>
+          <button type="button" class="mode-tab" data-mode="text" role="tab" id="tab-text" aria-selected="false" aria-controls="text-wrapper" tabindex="-1">Paste text or HTML</button>
+        </div>
+
+        <!-- URL Input Mode -->
+        <div class="url-panel" id="url-wrapper" role="tabpanel" aria-labelledby="tab-url">
+          <div class="search-bar-row">
+            <div class="input-wrapper">
+              <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="url" id="input-url" class="main-input" aria-label="Page URL" placeholder="Enter a public URL, e.g. https://en.wikipedia.org/wiki/Artificial_intelligence" value="https://en.wikipedia.org/wiki/Artificial_intelligence" autocomplete="off" spellcheck="false" />
+            </div>
+          </div>
+
+          <details class="compare-details" id="compare-details">
+            <summary>Compare with competitor pages (optional)</summary>
+            <label class="compare-label-text" for="input-competitors">Competitor URLs, one per line (up to 4)</label>
+            <textarea id="input-competitors" class="main-textarea compare-textarea" rows="3" spellcheck="false" placeholder="https://competitor.example/their-guide"></textarea>
+            <p class="text-meta">Each page is fetched and analysed, then compared with yours to find topics they cover that you don’t.</p>
+          </details>
+        </div>
+
+        <!-- Text Mode -->
+        <div class="text-wrapper" id="text-wrapper" role="tabpanel" aria-labelledby="tab-text" hidden>
+          <textarea id="input-text" class="main-textarea" aria-label="Text or HTML to analyse" aria-describedby="text-meta" placeholder="Paste article text, or the page’s HTML to include on-page checks…"></textarea>
+          <div class="text-actions">
+            <p class="text-meta" id="text-meta"><span id="text-count">0 words</span>. Press Ctrl+Enter (⌘+Enter on Mac) to analyse.</p>
+          </div>
+        </div>
+
+        <!-- Options Container -->
+        <div class="options-container">
+          <div class="options-heading-row">
+            <span class="options-heading">Analysis Options</span>
+          </div>
+          <div class="options-bar" role="group" aria-label="Analysis options">
+            <label class="option-group" for="check-stopwords">
+              <input type="checkbox" id="check-stopwords" class="checkbox-custom" checked />
+              <span>Remove stop words</span>
+            </label>
+            <label class="option-group" for="check-stem">
+              <input type="checkbox" id="check-stem" class="checkbox-custom" />
+              <span>Group word forms (stemming)</span>
+            </label>
+            <label class="option-group" for="check-intent">
+              <input type="checkbox" id="check-intent" class="checkbox-custom" checked />
+              <span>Show intent signals</span>
+            </label>
+            <div class="option-group">
+              <label class="option-number-label" for="input-max-keywords">Max keywords</label>
+              <input type="number" id="input-max-keywords" class="number-input" value="20" min="5" max="100" />
+            </div>
+            <div class="option-group">
+              <label class="option-number-label" for="input-min-phrase">Min phrase words</label>
+              <input type="number" id="input-min-phrase" class="number-input" value="1" min="1" max="3" />
+            </div>
+            <div class="option-group option-target">
+              <label class="option-number-label" for="input-target">Target keyword</label>
+              <input type="text" id="input-target" class="text-input" placeholder="optional, e.g. artificial intelligence" autocomplete="off" spellcheck="false" maxlength="100" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Primary Action Button -->
+        <button type="button" class="btn-primary-action" id="btn-analyze" aria-keyshortcuts="Control+Enter Meta+Enter">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+          <span id="btn-analyze-label">Analyse Page</span>
+          <kbd class="kbd-hint" aria-hidden="true">Ctrl ↵</kbd>
+        </button>
+        <button type="button" class="btn-primary-action" id="btn-analyze-text" style="display: none;" aria-keyshortcuts="Control+Enter Meta+Enter">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+          <span>Analyse Text</span>
+          <kbd class="kbd-hint" aria-hidden="true">Ctrl ↵</kbd>
+        </button>
+
+        <!-- History -->
+        <details class="history-details" id="history-details" hidden>
+          <summary>Recent analyses (<span id="history-count">0</span>)</summary>
+          <ul class="history-list" id="history-list"></ul>
+          <button type="button" class="link-button" id="btn-clear-history">Clear history</button>
+        </details>
+      </div>
+
+      <!-- Left Panel Footer -->
+      <div class="panel-footer">
+        <span>Engine: <strong style="color: var(--text-secondary);">local NLP + Netlify proxy</strong></span>
+        <span class="status-badge">
+          <span class="status-badge-dot"></span>
+          <span id="api-status-text">Ready</span>
+        </span>
+      </div>
+    </section>
+
+    <!-- DRAGGABLE SPLIT DIVIDER -->
+    <div class="split-resizer" id="split-resizer" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="panel-input" aria-label="Resize panels" aria-valuemin="20" aria-valuemax="80" aria-valuenow="38" title="Drag, or use arrow keys, to resize panels">
+      <div class="split-resizer-line"></div>
+      <div class="split-resizer-handle"></div>
+    </div>
+
+    <!-- RIGHT PANEL: ANALYSIS RESULTS & INSIGHTS -->
+    <section class="panel panel-output" id="panel-output" aria-labelledby="panel-output-title">
+      <div class="panel-header">
+        <div class="panel-title-wrap">
+          <h2 class="panel-title" id="panel-output-title">Analysis &amp; Insights</h2>
+          <span class="panel-meta" id="results-meta-tag">Waiting for input</span>
+        </div>
+      </div>
+
+      <div class="output-body" id="output-body" tabindex="0">
+        <!-- Loader Card -->
+        <div class="card loader-card" id="loader-card" hidden>
+          <div class="spinner-orbit" aria-hidden="true">
+            <div class="spinner-ring"></div>
+            <div class="spinner-ring-inner"></div>
+          </div>
+          <p class="loader-status" id="loader-status" role="status" aria-live="polite">Fetching webpage…</p>
+          <button type="button" class="btn btn-outline" id="btn-cancel">Cancel</button>
+        </div>
+
+        <!-- Empty State Card -->
+        <div class="card empty-card" id="empty-card">
+          <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+          <h2 class="empty-title">Ready to analyse</h2>
+          <p class="empty-subtitle">
+            Enter a public URL in the left panel, or paste an article or its HTML. Add a target keyword to see where it appears on the page.
+          </p>
+        </div>
+
+        <!-- Results Container -->
+        <div id="results-container" tabindex="-1" hidden>
+          <!-- Shown only when printing -->
+          <div class="print-header" aria-hidden="true">
+            <p class="print-title" id="print-title"></p>
+            <p class="print-meta" id="print-meta"></p>
+          </div>
+
+          <!-- Summary Card -->
+          <section class="card summary-card" id="summary-card" aria-labelledby="summary-title">
+            <div class="summary-head">
+              <div class="summary-id">
+                <h2 class="summary-title" id="summary-title"></h2>
+                <p class="summary-source" id="summary-source"></p>
+              </div>
+              <div class="seo-score-badge" id="seo-score-badge" role="img">
+                <span class="score-num" id="seo-score-num" aria-hidden="true">0</span>
+                <span class="score-label" id="seo-score-label" aria-hidden="true"></span>
+              </div>
+            </div>
+
+            <nav class="score-groups" id="score-groups" aria-label="Score by group"></nav>
+
+            <dl class="summary-facts">
+              <div class="fact"><dt>Words</dt><dd id="fact-words"></dd></div>
+              <div class="fact"><dt>Reading time</dt><dd id="fact-time"></dd></div>
+              <div class="fact"><dt>Readability</dt><dd id="fact-readability"></dd></div>
+              <div class="fact"><dt>Grade level</dt><dd id="fact-grade"></dd></div>
+              <div class="fact"><dt>Page intent</dt><dd id="fact-intent"></dd></div>
+            </dl>
+
+            <p class="page-intent-evidence" id="page-intent"></p>
+
+            <div class="fix-list" id="recommendations-box">
+              <h3 class="fix-title">What to fix first</h3>
+              <ol class="recommendations-list" id="recommendations-list"></ol>
+              <button type="button" class="link-button" id="btn-more-recs" aria-expanded="false" aria-controls="recommendations-list" hidden></button>
+            </div>
+
+            <p class="score-note">The page score weights the checks below. It’s a guide to what to fix, not a prediction of rankings.</p>
+          </section>
+
+          <!-- Competitor comparison (when competitor URLs were given) -->
+          <section class="card section-card" id="compare-card" aria-labelledby="compare-title" hidden>
+            <div class="card-header-row">
+              <h2 class="section-title" id="compare-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><line x1="18" y1="20" x2="18" y2="4"></line><line x1="6" y1="20" x2="6" y2="9"></line><line x1="12" y1="20" x2="12" y2="14"></line></svg>
+                Competitor comparison
+              </h2>
+              <span class="group-score" id="compare-count"></span>
+            </div>
+
+            <div class="table-scroll" tabindex="0" role="region" aria-label="Pages compared">
+              <table class="placement-table compare-pages" id="compare-pages"></table>
+            </div>
+
+            <div class="compare-block">
+              <h3 class="fix-title">Topics competitors cover that you don’t</h3>
+              <p class="card-note" id="compare-gap-note"></p>
+              <div id="compare-gaps"></div>
+              <section class="context-panel" id="compare-context" aria-labelledby="compare-context-title" aria-live="polite" hidden>
+                <div class="context-head">
+                  <h4 class="context-title" id="compare-context-title"></h4>
+                  <button type="button" class="icon-button" id="btn-close-compare-context" aria-label="Close examples">&#10005;</button>
+                </div>
+                <ol class="context-list" id="compare-context-list" tabindex="0" aria-label="Example sentences from competitors"></ol>
+              </section>
+            </div>
+
+            <div class="compare-block">
+              <h3 class="fix-title">Names competitors mention that you don’t</h3>
+              <ul class="chip-list" id="compare-entities"></ul>
+            </div>
+
+            <div class="compare-block">
+              <h3 class="fix-title">Topics only your page covers</h3>
+              <ul class="chip-list" id="compare-strengths"></ul>
+            </div>
+          </section>
+
+          <!-- Content checks -->
+          <section class="card section-card" id="content-card" aria-labelledby="content-title">
+            <div class="card-header-row">
+              <h2 class="section-title" id="content-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+                Content checks
+              </h2>
+              <span class="group-score" id="content-score"></span>
+            </div>
+            <div class="health-grid" id="health-grid"></div>
+          </section>
+
+          <!-- On-page checks (URL or pasted HTML only) -->
+          <section class="card section-card" id="onpage-card" aria-labelledby="onpage-title" hidden>
+            <div class="card-header-row">
+              <h2 class="section-title" id="onpage-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><polyline points="9 15 11 17 15 13"></polyline></svg>
+                On-page checks
+              </h2>
+              <span class="group-score" id="onpage-score"></span>
+            </div>
+            <p class="card-note" id="onpage-note" hidden></p>
+            <div class="serp-preview" aria-label="Search result preview">
+              <p class="serp-caption">Search result preview</p>
+              <div class="serp-result">
+                <div class="serp-url" id="serp-url"></div>
+                <div class="serp-title" id="serp-title"></div>
+                <div class="serp-desc" id="serp-desc"></div>
+              </div>
+              <p class="serp-note" id="serp-note"></p>
+            </div>
+            <ul class="check-list" id="onpage-checks"></ul>
+            <details class="outline-details" id="outline-details">
+              <summary id="outline-summary"></summary>
+              <ol class="outline-list" id="outline-list"></ol>
+            </details>
+          </section>
+
+          <!-- Target keyword placement (when target keyword given) -->
+          <section class="card section-card" id="placement-card" aria-labelledby="placement-title" hidden>
+            <div class="card-header-row">
+              <h2 class="section-title" id="placement-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>
+                Target keyword placement
+              </h2>
+              <span class="group-score" id="target-score"></span>
+            </div>
+            <p class="card-note" id="placement-note"></p>
+            <div class="target-summary" id="target-summary"></div>
+            <div class="table-scroll" tabindex="0" role="region" aria-label="Keyword placement table">
+              <table class="placement-table" id="placement-table"></table>
+            </div>
+            <p class="placement-legend" aria-hidden="true">
+              <span><span class="match-mark match-exact">&#10003;</span> exact</span>
+              <span><span class="match-mark match-variant">&asymp;</span> variant (e.g. plural)</span>
+              <span><span class="match-mark match-partial">~</span> words present, not as a phrase</span>
+              <span><span class="match-mark match-none">&#10005;</span> missing</span>
+              <span><span class="match-mark match-na">&ndash;</span> not available</span>
+            </p>
+            <ul class="check-list compact" id="target-checks" hidden></ul>
+          </section>
+
+          <!-- Keywords Section -->
+          <section class="card section-card" id="keywords-card" aria-labelledby="keywords-title">
+            <div class="card-header-row">
+              <h2 class="section-title" id="keywords-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                Keywords
+              </h2>
+              <div class="segmented" role="group" aria-label="View">
+                <button type="button" class="segment active" data-view="table" aria-pressed="true">Table</button>
+                <button type="button" class="segment" data-view="cloud" aria-pressed="false">Cloud</button>
+                <button type="button" class="segment" data-view="graph" aria-pressed="false">Graph</button>
+              </div>
+            </div>
+
+            <div class="segmented term-sets" role="group" aria-label="Terms">
+              <button type="button" class="segment active" data-set="frequency" aria-pressed="true">Keywords <span class="segment-count" id="count-frequency">0</span></button>
+              <button type="button" class="segment" data-set="phrase" aria-pressed="false">Phrases <span class="segment-count" id="count-phrases">0</span></button>
+              <button type="button" class="segment" data-set="related" aria-pressed="false">Related <span class="segment-count" id="count-related">0</span></button>
+              <button type="button" class="segment" data-set="entities" aria-pressed="false">Entities <span class="segment-count" id="count-entities">0</span></button>
+            </div>
+            <p class="card-note" id="term-set-note"></p>
+
+            <div class="view-panel" id="view-table">
+              <div class="table-scroll terms-scroll">
+                <table class="terms-table" id="terms-table"></table>
+              </div>
+            </div>
+
+            <div class="view-panel" id="view-cloud" hidden>
+              <ul class="term-cloud" id="term-cloud"></ul>
+            </div>
+
+            <div class="view-panel" id="view-graph" hidden>
+              <div class="graph-frame" id="graph-frame">
+                <canvas id="graph-canvas" class="graph-canvas" role="img" aria-describedby="graph-summary"></canvas>
+                <div class="graph-tooltip" id="graph-tooltip" aria-hidden="true">
+                  <div class="tooltip-title"></div>
+                  <div class="tooltip-row tooltip-row-1"></div>
+                  <div class="tooltip-row tooltip-row-2"></div>
+                </div>
+              </div>
+              <div class="graph-footer">
+                <ul class="cluster-legend" id="cluster-legend" aria-label="Topic clusters"></ul>
+                <p class="graph-hint">Lines join terms used in the same sentence. Select a term to see it in context, drag to pin it, double-click or double-tap to unpin.</p>
+              </div>
+              <p class="visually-hidden" id="graph-summary"></p>
+            </div>
+
+            <section class="context-panel" id="context-panel" aria-labelledby="context-title" aria-live="polite" hidden>
+              <div class="context-head">
+                <h3 class="context-title" id="context-title"></h3>
+                <button type="button" class="icon-button" id="btn-close-context" aria-label="Close context">&#10005;</button>
+              </div>
+              <ol class="context-list" id="context-list" tabindex="0" aria-label="Sentences using this term"></ol>
+              <button type="button" class="link-button" id="btn-more-context" hidden>Show all</button>
+            </section>
+          </section>
+
+          <!-- What was analysed -->
+          <section class="card section-card extracted-card" id="extracted-card" aria-labelledby="extracted-title" hidden>
+            <h2 class="section-title" id="extracted-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="16" y2="17"></line></svg>
+              What was analysed
+            </h2>
+            <dl class="stats-list">
+              <div><dt>Words</dt><dd id="stat-words"></dd></div>
+              <div><dt>Unique words</dt><dd id="stat-unique"></dd></div>
+              <div><dt>Sentences</dt><dd id="stat-sentences"></dd></div>
+              <div><dt>Avg sentence</dt><dd id="stat-sentence-length"></dd></div>
+              <div><dt>Avg word</dt><dd id="stat-wordlen"></dd></div>
+              <div><dt>Share of page text</dt><dd id="stat-share"></dd></div>
+              <div><dt>Processing time</dt><dd id="stat-time"></dd></div>
+            </dl>
+            <dl class="stats-list" id="stat-http-row" hidden>
+              <div><dt>HTTP status</dt><dd id="stat-status"></dd></div>
+              <div><dt>Server response</dt><dd id="stat-ttfb"></dd></div>
+              <div><dt>HTML size</dt><dd id="stat-size"></dd></div>
+              <div><dt>Transferred</dt><dd id="stat-transfer"></dd></div>
+              <div class="stat-wide"><dt>Final URL</dt><dd id="stat-final"></dd></div>
+            </dl>
+            <details id="extracted-details">
+              <summary>Show the extracted text <span class="extracted-summary" id="extracted-summary"></span></summary>
+              <div class="extracted-body" id="extracted-body" tabindex="0" role="region" aria-label="Extracted text"></div>
+            </details>
+          </section>
+        </div>
+      </div>
+
+      <!-- Right Panel Footer -->
+      <div class="panel-footer">
+        <div style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+          <span id="output-footer-info">Status: <strong style="color: var(--text-primary);" id="footer-status-name">Awaiting analysis</strong></span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;" id="output-footer-stats">
+          <span id="footer-words-stat">0 words</span>
+          <span>&bull;</span>
+          <span id="footer-keywords-stat">0 terms</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast notifications -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+</div>
+
+  <dialog class="app-dialog about-dialog" id="about-dialog" aria-labelledby="about-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="about-title">
+        <svg class="icon text-cyan" width="16" height="16" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        About Page Keyword Analysis
+      </h2>
+      <button type="button" class="btn-icon" id="btn-close-about" aria-label="Close dialogue">&times;</button>
+    </div>
+    <div class="dialog-body about-body" id="about-keyword-analyser">
+      <div class="about-inner">
+        <header>
+          <p class="about-eyebrow">Documentation</p>
+          <p class="about-lead">
+            Page Keyword Analysis is an on-page SEO and lexical analysis studio for evaluating webpage clarity, checking on-page ranking signals, mapping term co-occurrence networks and uncovering content gaps against competitor pages.
+          </p>
+        </header>
+        <section class="about-block">
+          <h3>Specifications</h3>
+          <div class="about-table-wrap">
+            <table class="about-table">
+              <tbody>
+                <tr><th scope="row">Core processing</th><td>100% client-side natural language processing engine (tokenisation, stemming, readability, term association)</td></tr>
+                <tr><th scope="row">URL fetcher</th><td>Same-origin SSRF-hardened proxy at <code>/api/fetch-page</code> with headers, timing and metadata inspection</td></tr>
+                <tr><th scope="row">Supported inputs</th><td>Public webpage URLs, raw pasted HTML markup and plain text copy</td></tr>
+                <tr><th scope="row">Readability &amp; diversity</th><td>Flesch Reading Ease, US school grade level, sentence length distribution and 50-word sliding-window MATTR</td></tr>
+                <tr><th scope="row">Term weighting</th><td>Zipf-bucketed TF-IDF derived from the Speer wordfreq corpus (19,846 English words)</td></tr>
+                <tr><th scope="row">Visualisation</th><td>Interactive HTML5 canvas force-directed co-occurrence graph with modularity-based topic clustering</td></tr>
+                <tr><th scope="row">Exports</th><td>CSV, JSON, formatted Markdown clipboard summary, shareable URLs and printable PDF audit</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
