@@ -1,15 +1,16 @@
 /**
- * Netlify Function: same-origin page fetcher for the DataLayer Explorer.
+ * Netlify Function: same-origin page fetcher for On-Page Keyword Analysis.
  * Location: netlify/functions/fetch-page.mts, with the shared code in netlify/lib/.
  */
-import type { Config } from '@netlify/functions';
+import type { Config, Context } from '@netlify/functions';
 import { handleProxyRequest } from '../lib/page-proxy';
 
-export default (req: Request) => handleProxyRequest(req);
+// The site's URL goes in the User-Agent, so site owners can see what fetched their page
+export default (req: Request, context: Context) => handleProxyRequest(req, { siteUrl: context.site?.url });
 
 export const config: Config = {
     path: '/api/fetch-page',
     method: 'GET',
-    // A scan makes up to 6 requests (the page plus up to 5 GTM containers), so this allows ~10 scans a minute per visitor.
+    // An analysis makes up to 5 requests (the page plus up to 4 competitors), so this allows at least 12 analyses a minute per visitor.
     rateLimit: { windowLimit: 60, windowSize: 60, aggregateBy: ['ip', 'domain'] },
 };

@@ -1,0 +1,425 @@
+/* Summary card: page identity, score gauge, group scores, quick facts and what to fix first. */
+@layer features {
+  .summary-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    container-type: inline-size;
+  }
+
+  .summary-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-6);
+  }
+
+  .summary-id {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .summary-eyebrow {
+    color: var(--text-dim);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+
+  .summary-title {
+    font-size: var(--fs-2xl);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  .summary-source {
+    color: var(--text-muted);
+    font-size: var(--fs-base);
+    overflow-wrap: anywhere;
+  }
+
+  /* Score change since the last run: an arrow and the number say which way, not the colour alone */
+  .score-change {
+    display: inline-flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0 6px;
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+  }
+
+  .score-change strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .score-change-icon {
+    font-size: 10px;
+  }
+
+  .score-change.up .score-change-icon,
+  .score-change.up strong { color: var(--good); }
+  .score-change.down .score-change-icon,
+  .score-change.down strong { color: var(--poor); }
+
+  .summary-link {
+    color: var(--accent-text);
+  }
+
+  /* --- Score gauge ------------------------------------------------------------------------ */
+  .score-gauge {
+    position: relative;
+    width: 124px;
+    height: 124px;
+    color: var(--text-muted);
+  }
+
+  .score-gauge svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+
+  .gauge-track,
+  .gauge-value {
+    fill: none;
+    stroke-width: 9;
+  }
+
+  .gauge-track {
+    stroke: var(--fill-2);
+  }
+
+  .gauge-value {
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-dasharray: var(--score, 0) 100;
+    transition: stroke-dasharray var(--dur-slow) var(--ease);
+  }
+
+  .score-gauge.good { color: var(--good); }
+  .score-gauge.warning { color: var(--warn); }
+  .score-gauge.poor { color: var(--poor); }
+
+  .gauge-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .gauge-num {
+    color: var(--text);
+    font-size: 36px;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+
+  .gauge-label {
+    margin-top: 5px;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+  }
+
+  /* --- Group scores as bars ------------------------------------------------------------------ */
+  .score-groups {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .group-tile {
+    display: grid;
+    grid-template-areas: "label value" "bar bar";
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 10px var(--space-2);
+    padding: 12px 14px;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    background: var(--surface-inset);
+    color: var(--text);
+    text-decoration: none;
+    transition: border-color var(--dur-fast) ease, background var(--dur-fast) ease;
+  }
+
+  a.group-tile:hover {
+    border-color: var(--border-strong);
+    background: var(--fill-1);
+  }
+
+  .group-tile-label {
+    grid-area: label;
+    color: var(--text-muted);
+    font-size: var(--fs-base);
+    font-weight: 500;
+  }
+
+  .group-tile-value {
+    grid-area: value;
+    font-size: var(--fs-xl);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .group-tile-value small {
+    margin-left: 1px;
+    color: var(--text-dim);
+    font-size: var(--fs-sm);
+    font-weight: 500;
+  }
+
+  .group-tile-bar {
+    grid-area: bar;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--fill-2);
+    overflow: hidden;
+  }
+
+  .group-tile-bar > span {
+    display: block;
+    width: calc(var(--value, 0) * 1%);
+    height: 100%;
+    border-radius: 3px;
+    background: var(--text-muted);
+    transition: width var(--dur-slow) var(--ease);
+  }
+
+  .group-tile.good .group-tile-bar > span { background: var(--good); }
+  .group-tile.warning .group-tile-bar > span { background: var(--warn); }
+  .group-tile.poor .group-tile-bar > span { background: var(--poor); }
+
+  .group-tile.muted {
+    grid-template-areas: "label" "hint";
+    grid-template-columns: 1fr;
+    gap: 4px;
+    border-style: dashed;
+    border-color: var(--border-strong);
+    background: none;
+  }
+
+  .group-tile-hint {
+    grid-area: hint;
+    color: var(--text-dim);
+    font-size: var(--fs-sm);
+  }
+
+  /* --- Quick facts ---------------------------------------------------------------------- */
+  .summary-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 1px;
+    overflow: hidden;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    background: var(--border-light);
+  }
+
+  .fact {
+    min-width: 0;
+    padding: 10px 14px;
+    background: var(--surface-2);
+  }
+
+  .fact dt {
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+  }
+
+  .fact dd {
+    margin-top: 2px;
+    font-size: 17px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fact-sub {
+    margin-left: 6px;
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+    font-weight: 400;
+  }
+
+  .page-intent-evidence,
+  .score-note {
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+  }
+
+  /* --- What to fix first -------------------------------------------------------------------- */
+  .fix-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--border-light);
+  }
+
+  .fix-title {
+    font-size: var(--fs-lg);
+    font-weight: 650;
+  }
+
+  .fix-cards {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    counter-reset: fix;
+  }
+
+  .fix-card {
+    --sev: var(--border-strong);
+    counter-increment: fix;
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 14px;
+    padding: 12px 14px;
+    border: 1px solid var(--border-light);
+    border-left: 3px solid var(--sev);
+    border-radius: var(--radius-md);
+    background: var(--surface-inset);
+  }
+
+  .fix-card.poor { --sev: var(--poor); }
+  .fix-card.warning { --sev: var(--warn); }
+
+  .fix-card::before {
+    content: counter(fix);
+    grid-row: span 2;
+    align-self: start;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--fill-2);
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fix-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+  }
+
+  .fix-text {
+    grid-column: 2;
+    font-size: var(--fs-md);
+    line-height: 1.5;
+  }
+
+  .fix-jump {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: var(--radius-sm);
+    color: var(--accent-text);
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .fix-jump:hover {
+    background: var(--accent-soft);
+  }
+
+  /* A check jumped to from "What to fix first" flashes once */
+  .is-flashed {
+    animation: flash 1.6s var(--ease);
+  }
+
+  @keyframes flash {
+    0%, 35% { box-shadow: 0 0 0 2px var(--accent), 0 0 0 6px var(--accent-soft); }
+    100% { box-shadow: 0 0 0 0 transparent; }
+  }
+
+  /* --- Narrow cards ----------------------------------------------------------------------- */
+  @container (max-width: 640px) {
+    .summary-head {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-4);
+      align-items: start;
+    }
+
+    .summary-title {
+      font-size: var(--fs-xl);
+    }
+
+    .score-gauge {
+      width: 92px;
+      height: 92px;
+    }
+
+    .gauge-num {
+      font-size: 26px;
+    }
+
+    .gauge-label {
+      font-size: var(--fs-xs);
+    }
+
+    .score-groups {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+
+    .group-tile {
+      grid-template-areas: "label bar value";
+      grid-template-columns: 7.5em minmax(0, 1fr) 3.4em;
+      align-items: center;
+      padding: 10px 12px;
+    }
+
+    .group-tile-value {
+      font-size: var(--fs-lg);
+      text-align: right;
+    }
+
+    .group-tile.muted {
+      grid-template-areas: "label hint";
+      grid-template-columns: 7.5em 1fr;
+    }
+
+    .summary-facts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .fact:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+
+    .fix-card {
+      grid-template-columns: 24px minmax(0, 1fr);
+    }
+
+    .fix-jump {
+      grid-column: 2;
+      grid-row: auto;
+      justify-self: start;
+      margin-left: -8px;
+    }
+  }
+}

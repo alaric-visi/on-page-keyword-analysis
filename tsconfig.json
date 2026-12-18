@@ -10,9 +10,9 @@
     "isolatedModules": true,
     "moduleDetection": "force",
     "noEmit": true,
-    "strict": false,
-    "noImplicitAny": false,
+    "strict": true,
+    "noFallthroughCasesInSwitch": true,
     "esModuleInterop": true
   },
-  "include": ["src", "netlify", "vite.config.ts"]
+  "include": ["src", "netlify", "tests", "vite.config.ts", "vitest.config.ts"]
 }

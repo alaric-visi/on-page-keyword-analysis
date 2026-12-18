@@ -1,0 +1,95 @@
+/* Small labels: chips, status pills, intent badges, entity types and the target flag. */
+@layer components {
+  .chip-list {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .place-chip {
+    display: inline-block;
+    padding: 1px 7px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+    background: var(--fill-1);
+    font-size: var(--fs-xs);
+    white-space: nowrap;
+  }
+
+  .place-chip.strong {
+    border-color: var(--accent-line);
+    color: #bae6fd;
+  }
+
+  .chip-list .place-chip {
+    padding: 2px 9px;
+    border-radius: var(--radius-full);
+    font-size: var(--fs-sm);
+  }
+
+  .status-pill {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-full);
+    color: var(--text-muted);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .status-pill.good { color: var(--good); border-color: var(--good-border); background: var(--good-bg); }
+  .status-pill.warning { color: var(--warn); border-color: var(--warn-border); background: var(--warn-bg); }
+  .status-pill.poor { color: var(--poor); border-color: var(--poor-border); background: var(--poor-bg); }
+
+  .intent-badge {
+    padding: 1px 5px;
+    border: 1px solid;
+    border-radius: var(--radius-xs);
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+  }
+
+  .intent-txn { color: var(--intent-txn); border-color: rgba(252, 165, 165, 0.45); background: rgba(252, 165, 165, 0.1); }
+  .intent-com { color: var(--intent-com); border-color: rgba(252, 211, 77, 0.45); background: rgba(252, 211, 77, 0.1); }
+  .intent-nav { color: var(--intent-nav); border-color: rgba(196, 181, 253, 0.45); background: rgba(196, 181, 253, 0.1); }
+  .intent-inf { color: var(--intent-inf); border-color: rgba(147, 197, 253, 0.45); background: rgba(147, 197, 253, 0.1); }
+
+  .intent-text-transactional { color: var(--intent-txn); }
+  .intent-text-commercial { color: var(--intent-com); }
+  .intent-text-navigational { color: var(--intent-nav); }
+  .intent-text-informational { color: var(--intent-inf); }
+
+  .entity-type {
+    padding: 1px 7px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+    font-size: var(--fs-sm);
+  }
+
+  .type-person { color: #d8b4fe; border-color: rgba(192, 132, 252, 0.45); }
+  .type-organisation { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.45); }
+  .type-place { color: #6ee7b7; border-color: rgba(52, 211, 153, 0.45); }
+  .type-acronym { color: #fcd34d; border-color: rgba(251, 191, 36, 0.45); }
+  .type-name { color: var(--text-muted); }
+
+  .target-flag {
+    margin-left: var(--space-2);
+    padding: 1px 6px;
+    border: 1px solid var(--accent-line);
+    border-radius: var(--radius-xs);
+    color: var(--accent-text);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+  }
+
+  .target-flag.is-secondary {
+    border-color: var(--border-strong);
+    color: var(--text-muted);
+  }
+}

@@ -1,0 +1,137 @@
+/* What was analysed: stats, HTTP details and the extracted text. */
+@layer features {
+  .stats-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: var(--space-3) var(--space-4);
+  }
+
+  .stats-list dt {
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+  }
+
+  .stats-list dd {
+    margin-top: 2px;
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stats-list.is-http {
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--border-light);
+  }
+
+  .stat-wide {
+    grid-column: 1 / -1;
+  }
+
+  .stat-wide dd {
+    font-family: var(--font-mono);
+    font-size: var(--fs-base);
+    font-weight: 400;
+    overflow-wrap: anywhere;
+  }
+
+  .extracted-details > summary {
+    font-size: var(--fs-md);
+    font-weight: 600;
+  }
+
+  .extracted-summary {
+    margin-left: 6px;
+    color: var(--text-muted);
+    font-size: var(--fs-base);
+    font-weight: 400;
+  }
+
+  .extracted-body {
+    max-height: 520px;
+    margin-top: 14px;
+    padding: var(--space-4) 18px;
+    overflow-y: auto;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    background: var(--surface-inset);
+    font-size: var(--fs-md);
+    line-height: 1.65;
+  }
+
+  .extracted-body p,
+  .extracted-list {
+    max-width: 75ch;
+    margin-bottom: 10px;
+  }
+
+  .extracted-list {
+    padding-left: 20px;
+  }
+
+  .extracted-heading {
+    margin: 18px 0 var(--space-2);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  h3.extracted-heading { font-size: 17px; }
+  h5.extracted-heading { font-size: var(--fs-md); }
+
+  .extracted-level {
+    color: var(--accent-text);
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    font-weight: 500;
+  }
+
+  .extracted-cell {
+    color: var(--text-muted);
+    font-size: var(--fs-base);
+  }
+
+  .extracted-more {
+    color: var(--text-muted);
+    font-style: italic;
+  }
+
+  .extracted-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+    margin-top: 14px;
+    font-size: var(--fs-sm);
+  }
+
+  .extracted-legend {
+    color: var(--text-muted);
+  }
+
+  .extracted-tools + .extracted-body {
+    margin-top: var(--space-2);
+  }
+
+  /* Long sentences: a dashed amber underline that follows the text across lines */
+  .long-sentence {
+    text-decoration: underline dashed var(--warn);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    border-radius: 2px;
+  }
+
+  .long-sentence:focus {
+    outline: none;
+  }
+
+  .extracted-body mark {
+    padding: 0 2px;
+    border-radius: 2px;
+    background: rgba(250, 204, 21, 0.22);
+    color: #fde68a;
+  }
+
+  .extracted-body .is-flashed {
+    background: var(--warn-bg);
+  }
+}

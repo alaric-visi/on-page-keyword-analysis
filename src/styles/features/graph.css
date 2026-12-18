@@ -1,0 +1,393 @@
+/* The keyword graph: controls, canvas frame, toolbar, tooltip, legend and the expanded view. */
+@layer features {
+  .graph-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+    /* Inline, a one-finger swipe scrolls the page; pinch and two-finger gestures reach the graph */
+    touch-action: pan-y;
+  }
+
+  /* The frame shows the canvas's focus ring, so it isn't clipped */
+  .graph-canvas:focus-visible {
+    outline: none;
+  }
+
+  .graph-canvas:active {
+    cursor: grabbing;
+  }
+
+  .graph-canvas.over-node {
+    cursor: pointer;
+  }
+
+  .graph-canvas.grabbing {
+    cursor: grabbing;
+  }
+
+  .graph-frame:has(.graph-canvas:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .graph-tooltip {
+    position: absolute;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    max-width: 280px;
+    padding: 9px 12px;
+    background: rgba(17, 21, 34, 0.96);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-lg);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    pointer-events: none;
+    transform: translate(-50%, -100%);
+  }
+
+  .graph-tooltip[hidden] {
+    display: none;
+  }
+
+  .graph-tooltip.below {
+    transform: translate(-50%, 0);
+  }
+
+  .tooltip-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .tooltip-row {
+    color: var(--text-muted);
+    line-height: 1.45;
+  }
+
+  .tooltip-topic {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text);
+  }
+
+  .tooltip-swatch {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  .tooltip-swatch.hollow {
+    border: 1.5px solid var(--topic-other);
+  }
+
+  .tooltip-hint {
+    margin-top: 3px;
+    padding-top: 5px;
+    border-top: 1px solid var(--border-light);
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  .graph-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 20px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .graph-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1 1 260px;
+    max-width: 400px;
+  }
+
+  .graph-search-input {
+    width: 100%;
+    min-width: 0;
+    flex: 1 1 auto;
+    padding: 7px 10px;
+    background: var(--surface-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+  }
+
+  .graph-search-input:focus {
+    border-color: var(--accent);
+  }
+
+  .graph-search-input::-webkit-calendar-picker-indicator {
+    display: none;
+  }
+
+  .graph-search-count {
+    flex: none;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-dim);
+  }
+
+  .graph-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+
+  .graph-select {
+    padding: 5px 8px;
+    background: var(--surface-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+  }
+
+  .graph-strength input {
+    width: 110px;
+    accent-color: var(--accent);
+  }
+
+  .graph-strength output {
+    min-width: 4.5em;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+
+  .graph-frame {
+    position: relative;
+    height: 520px;
+    overflow: hidden;
+    background: var(--graph-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+
+  .graph-tools {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    background: rgba(17, 21, 34, 0.88);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    backdrop-filter: blur(6px);
+  }
+
+  .graph-tool {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    background: none;
+    border: none;
+    border-radius: 4px;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  .graph-tool:hover {
+    background: var(--fill-2);
+    color: var(--text);
+  }
+
+  .graph-tool[aria-pressed="true"] {
+    background: rgba(56, 189, 248, 0.16);
+    color: #bae6fd;
+  }
+
+  .graph-tools-sep {
+    width: 1px;
+    height: 18px;
+    margin: 0 3px;
+    background: var(--border);
+  }
+
+  .graph-zoom-hint {
+    position: absolute;
+    left: 50%;
+    bottom: 16px;
+    z-index: 10;
+    padding: 6px 12px;
+    background: rgba(17, 21, 34, 0.92);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 12px;
+    color: var(--text);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-50%);
+    transition: opacity 0.2s ease;
+  }
+
+  .graph-zoom-hint.visible {
+    opacity: 1;
+  }
+
+  .graph-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px 24px;
+    margin-top: 10px;
+  }
+
+  .cluster-legend {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .cluster-legend li {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .legend-topic,
+  .legend-loose {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 9px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 12px;
+    color: var(--text);
+  }
+
+  .legend-topic {
+    background: var(--fill-1);
+    border-color: var(--border-light);
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .legend-topic:hover {
+    background: var(--fill-2);
+    border-color: var(--border);
+  }
+
+  .legend-topic[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: rgba(56, 189, 248, 0.1);
+  }
+
+  .legend-loose {
+    color: var(--text-muted);
+  }
+
+  .legend-count {
+    font-variant-numeric: tabular-nums;
+    color: var(--text-dim);
+  }
+
+  .legend-empty {
+    padding: 4px 0;
+  }
+
+  .cluster-swatch {
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+  }
+
+  .cluster-swatch.hollow {
+    border: 1.5px solid var(--topic-other);
+  }
+
+  .graph-stats {
+    margin: 0;
+    padding-top: 4px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+  }
+
+  .graph-hint {
+    max-width: 640px;
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  /* In a narrow panel the toolbar moves to a strip under the canvas, in thumb reach and off the graph */
+  .graph-panel {
+    container-type: inline-size;
+  }
+
+  @container (max-width: 560px) {
+    .graph-frame {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .graph-tools {
+      position: static;
+      justify-content: space-between;
+      border: none;
+      border-top: 1px solid var(--border);
+      border-radius: 0;
+      background: rgba(17, 21, 34, 0.6);
+    }
+
+    .graph-canvas {
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+  }
+
+  /* Expanded: the graph fills the window */
+  .graph-panel.is-expanded {
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+    background: var(--surface-0);
+  }
+
+  .graph-panel.is-expanded {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    overflow: auto;
+  }
+
+  .graph-panel.is-expanded .graph-frame {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 300px;
+  }
+
+  .graph-panel.is-expanded .graph-canvas {
+    touch-action: none;
+  }
+
+  body.graph-expanded {
+    overflow: hidden;
+  }
+}

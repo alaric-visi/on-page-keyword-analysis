@@ -1,0 +1,95 @@
+/* Data tables: a scroll wrapper and the shared cell, header and sort-button styles. */
+@layer components {
+  .table-scroll {
+    overflow-x: auto;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+  }
+
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--fs-base);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .data-table th,
+  .data-table td {
+    position: relative; /* keeps visually hidden labels inside the scroll container */
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border-light);
+    text-align: left;
+    vertical-align: middle;
+    font-weight: 400;
+  }
+
+  .data-table tbody tr:last-child > * {
+    border-bottom: none;
+  }
+
+  .data-table thead th {
+    background: var(--surface-3);
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .data-table .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .data-table tbody tr:hover {
+    background: var(--fill-1);
+  }
+
+  .data-table tbody tr.is-selected {
+    background: var(--accent-soft);
+  }
+
+  /* Sortable and plain headers carry the cell padding themselves */
+  .data-table thead th:has(.sort-btn, .th-plain) {
+    padding: 0;
+  }
+
+  .th-plain {
+    display: block;
+    padding: 8px 12px;
+  }
+
+  .sort-btn {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    padding: 8px 12px;
+    border: none;
+    background: none;
+    color: inherit;
+    font-weight: inherit;
+    text-align: inherit;
+  }
+
+  th.num .sort-btn {
+    justify-content: flex-end;
+  }
+
+  .sort-btn::after {
+    content: "↕";
+    opacity: 0.4;
+  }
+
+  .sort-btn:focus-visible {
+    outline-offset: -2px;
+  }
+
+  th[aria-sort="ascending"] .sort-btn::after { content: "↑"; opacity: 1; }
+  th[aria-sort="descending"] .sort-btn::after { content: "↓"; opacity: 1; }
+  th[aria-sort="ascending"] .sort-btn,
+  th[aria-sort="descending"] .sort-btn { color: var(--text); }
+
+  .muted-dash {
+    color: var(--text-dim);
+  }
+}

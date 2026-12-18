@@ -1,68 +1,27 @@
-import { defineConfig, type Plugin } from 'vite';
-import type { IncomingMessage, ServerResponse } from 'node:http';
-import { handleProxyRequest } from './netlify/lib/page-proxy';
+import { defineConfig, type Connect, type Plugin } from 'vite';
+import { serveFetchPage } from './netlify/lib/node-adapter';
 
-function createFetchPageMiddleware() {
-  return async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
-    const url = req.url ?? '';
-    const pathname = url.split('?')[0] ?? '';
+const PORT = 5173;
 
-    if (pathname !== '/api/fetch-page') {
-      return next();
-    }
-
-    try {
-      const headers = new Headers();
-      for (const [k, v] of Object.entries(req.headers)) {
-        if (typeof v === 'string') headers.set(k, v);
-        else if (Array.isArray(v)) headers.set(k, v.join(', '));
-      }
-
-      const host = req.headers.host || 'localhost:5173';
-      const webReq = new Request(`http://${host}${url}`, {
-        method: req.method || 'GET',
-        headers,
-      });
-
-      const webRes = await handleProxyRequest(webReq);
-      res.statusCode = webRes.status;
-      webRes.headers.forEach((val, key) => {
-        res.setHeader(key, val);
-      });
-      const text = await webRes.text();
-      res.end(text);
-    } catch (err) {
-      res.statusCode = 500;
-      res.setHeader('Content-Type', 'application/json; charset=utf-8');
-      res.end(
-        JSON.stringify({
-          ok: false,
-          error: {
-            code: 'upstream_error',
-            message: err instanceof Error ? err.message : 'Internal server error',
-          },
-          message: err instanceof Error ? err.message : 'Internal server error',
-        }),
-      );
-    }
-  };
-}
-
+/** Serves /api/fetch-page in `vite dev` and `vite preview`, as the Netlify Function does in production. */
 function fetchPageProxyPlugin(): Plugin {
+  const middleware: Connect.NextHandleFunction = (req, res, next) => {
+    serveFetchPage(req, res, `localhost:${PORT}`).then((handled) => {
+      if (!handled) next();
+    }, next);
+  };
   return {
     name: 'page-keyword-analysis-fetch-proxy',
     configureServer(server) {
-      server.middlewares.use(createFetchPageMiddleware());
+      server.middlewares.use(middleware);
     },
     configurePreviewServer(server) {
-      server.middlewares.use(createFetchPageMiddleware());
-    },
+      server.middlewares.use(middleware);
+    }
   };
 }
 
 export default defineConfig({
   plugins: [fetchPageProxyPlugin()],
-  server: {
-    port: 5173,
-  },
+  server: { port: PORT }
 });

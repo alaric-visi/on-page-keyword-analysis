@@ -1,0 +1,110 @@
+/* Design tokens: the one place for colour, type, spacing, radii, shadows and motion.
+   Dark only. Every text ink is at least 4.5:1 on every surface; control borders are at least 3:1. */
+@layer tokens {
+  :root {
+    color-scheme: dark;
+
+    /* Surfaces, darkest first */
+    --surface-0: #0a0c11; /* app background, results panel */
+    --surface-1: #0e1119; /* header, source panel */
+    --surface-2: #12151e; /* cards */
+    --surface-3: #191d28; /* menus, tooltips, raised */
+    --surface-inset: #0b0d13; /* inputs and wells inside cards */
+    --fill-1: rgba(255, 255, 255, 0.035); /* quiet fill on any surface */
+    --fill-2: rgba(255, 255, 255, 0.07); /* its hover */
+
+    /* Lines */
+    --border: rgba(255, 255, 255, 0.09);
+    --border-light: rgba(255, 255, 255, 0.055);
+    --border-strong: rgba(255, 255, 255, 0.18);
+    --border-control: #5d6880; /* 3:1 boundary for inputs and checkboxes */
+
+    /* Text */
+    --text: #e6ebf2;
+    --text-muted: #9aa6b8;
+    --text-dim: #8391a6;
+
+    /* Accent */
+    --accent: #38bdf8;
+    --accent-hover: #7dd3fc;
+    --accent-text: #7dd3fc; /* links and accent text */
+    --accent-soft: rgba(56, 189, 248, 0.14);
+    --accent-line: rgba(56, 189, 248, 0.4);
+    --on-accent: #04131f;
+    --focus: #7dd3fc;
+
+    /* Status: always shown with an icon or word as well */
+    --good: #34d399;
+    --good-bg: rgba(52, 211, 153, 0.1);
+    --good-border: rgba(52, 211, 153, 0.35);
+    --warn: #fbbf24;
+    --warn-bg: rgba(251, 191, 36, 0.1);
+    --warn-border: rgba(251, 191, 36, 0.35);
+    --poor: #fb7185;
+    --poor-bg: rgba(251, 113, 133, 0.1);
+    --poor-border: rgba(251, 113, 133, 0.38);
+
+    /* Search intent */
+    --intent-txn: #fca5a5;
+    --intent-com: #fcd34d;
+    --intent-nav: #c4b5fd;
+    --intent-inf: #93c5fd;
+
+    /* Topic colours (graph, cloud, table and legend markers). The three hues stay distinct from each
+       other with colour-blindness and on the graph surface; further topics use the neutral colour. */
+    --topic-1: #338ced;
+    --topic-2: #e76624;
+    --topic-3: #00a888;
+    --topic-other: #8794a8;
+    /* Two-series charts (your page vs competitors): validated as a pair on the card surface */
+    --series-yours: var(--topic-1);
+    --series-theirs: var(--topic-2);
+    --graph-surface: #0d1017;
+
+    /* Type */
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --fs-xs: 11px;
+    --fs-sm: 12px;
+    --fs-base: 13px;
+    --fs-md: 14px;
+    --fs-lg: 16px;
+    --fs-xl: 19px;
+    --fs-2xl: 24px;
+
+    /* Spacing */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-8: 32px;
+
+    /* Shape */
+    --radius-xs: 4px;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-full: 999px;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-md: 0 6px 16px rgba(0, 0, 0, 0.35);
+    --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.55);
+
+    /* Motion */
+    --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+    --dur-fast: 120ms;
+    --dur: 200ms;
+    --dur-slow: 600ms;
+
+    /* Layout */
+    --header-h: 52px;
+    --view-bar-h: 56px;
+    --z-nav: 10;
+    --z-header: 30;
+    --z-menu: 50;
+    --z-overlay: 90;
+    --z-toast: 100;
+    --z-skip: 200;
+  }
+}

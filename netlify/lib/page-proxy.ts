@@ -1,5 +1,6 @@
 /**
- * Server-side page fetcher for the DataLayer Explorer (runs in a Netlify Function, Node 18+).
+ * Server-side page fetcher for On-Page Keyword Analysis (runs in a Netlify Function, Node 18+,
+ * and in the dev and standalone servers through ./node-adapter).
  *
  * Security model
  *  - SSRF: only http/https on ports 80/443; every hostname is resolved and checked against private,
@@ -8,6 +9,8 @@
  *  - Abuse as an open proxy: GET only, text content types only, decompressed size cap, overall
  *    deadline, no CORS headers (so other websites can't read responses from a browser), cross-site
  *    browser requests rejected, and a Netlify rate limit on the function itself.
+ *  - Identity: requests name this tool in the User-Agent, with a link to the site it runs on,
+ *    rather than posing as a browser or a search engine crawler.
  */
 import dns from 'node:dns';
 import http from 'node:http';
@@ -19,8 +22,6 @@ import type { Readable } from 'node:stream';
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
 /* ------------------------------------------------------------------ */
-
-export type UserAgentChoice = 'browser' | 'googlebot';
 
 export interface ProxyRedirect {
     url: string;
@@ -41,10 +42,9 @@ export interface ProxyPage {
     bytes: number;
     transferBytes: number;
     truncated: boolean;
-    fetchedAs: UserAgentChoice;
     elapsedMs: number;
     timing: { ttfbMs: number; totalMs: number };
-    body: string;
+    /** The decoded page. */
     html: string;
 }
 
@@ -76,7 +76,8 @@ export class ProxyError extends Error {
 }
 
 export interface FetchPageOptions {
-    userAgent?: UserAgentChoice;
+    /** The public URL of the site running this tool, linked in the User-Agent so site owners can see what fetched their page. */
+    siteUrl?: string;
     /** Overall budget for the request including redirects. Keep below the function's own limit. */
     timeoutMs?: number;
     maxRedirects?: number;
@@ -200,11 +201,22 @@ export function guardedLookup(isAddressAllowed: (ip: string) => boolean = isPubl
 /* Fetching                                                            */
 /* ------------------------------------------------------------------ */
 
-export const USER_AGENTS: Record<UserAgentChoice, string> = {
-    browser: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36',
-    googlebot:
-        'Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
-};
+const TOOL_AGENT = 'OnPageKeywordAnalysis/1.0';
+
+/**
+ * The User-Agent sent with every request: this tool, by name, in the usual "compatible" form,
+ * plus a link to the site running it when that's known (only its origin, and only http/https).
+ */
+export function userAgentFor(siteUrl = ''): string {
+    let link = '';
+    try {
+        const url = new URL(siteUrl);
+        if (url.protocol === 'https:' || url.protocol === 'http:') link = `; +${url.origin}`;
+    } catch {
+        // No usable site URL: name the tool without a link
+    }
+    return `Mozilla/5.0 (compatible; ${TOOL_AGENT}${link})`;
+}
 
 const TEXT_CONTENT = /^(text\/|application\/(xhtml\+xml|xml|javascript|x-javascript|ecmascript|json|ld\+json)\b)/i;
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
@@ -256,7 +268,7 @@ function requestOnce(url: URL, options: Required<FetchPageOptions>, signal: Abor
             signal,
             lookup: guardedLookup(options.isAddressAllowed),
             headers: {
-                'User-Agent': USER_AGENTS[options.userAgent],
+                'User-Agent': userAgentFor(options.siteUrl),
                 Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
                 'Accept-Language': 'en-US,en;q=0.9',
                 'Accept-Encoding': 'gzip, deflate, br',
@@ -343,7 +355,7 @@ export function decodeBody(body: Buffer, contentType: string): { text: string; c
 
 export async function fetchPage(rawUrl: string, opts: FetchPageOptions = {}): Promise<ProxyPage> {
     const options: Required<FetchPageOptions> = {
-        userAgent: opts.userAgent ?? 'browser',
+        siteUrl: opts.siteUrl ?? '',
         timeoutMs: opts.timeoutMs ?? 15_000,
         maxRedirects: opts.maxRedirects ?? 5,
         maxBytes: opts.maxBytes ?? 4 * 1024 * 1024,
@@ -400,10 +412,8 @@ export async function fetchPage(rawUrl: string, opts: FetchPageOptions = {}): Pr
                 bytes: res.body.length,
                 transferBytes: res.transferBytes,
                 truncated: res.truncated,
-                fetchedAs: options.userAgent,
                 elapsedMs: Date.now() - started,
                 timing: { ttfbMs: res.ttfbMs, totalMs: Date.now() - started },
-                body: text,
                 html: text,
             };
         }
@@ -435,10 +445,10 @@ function errorResponse(code: ProxyErrorCode, message: string, status: number): R
     return json(body, status);
 }
 
-/** GET ?url=<target>&ua=browser|googlebot  →  ProxyPage JSON, or ProxyErrorBody JSON. */
+/** GET ?url=<target>  →  ProxyPage JSON, or ProxyErrorBody JSON. */
 export async function handleProxyRequest(
     req: Request,
-    opts: Pick<FetchPageOptions, 'isAddressAllowed' | 'allowedPorts' | 'timeoutMs' | 'maxBytes'> = {}
+    opts: Pick<FetchPageOptions, 'siteUrl' | 'isAddressAllowed' | 'allowedPorts' | 'timeoutMs' | 'maxBytes'> = {}
 ): Promise<Response> {
     if (req.method !== 'GET') return errorResponse('method_not_allowed', 'Use GET.', 405);
 
@@ -451,16 +461,15 @@ export async function handleProxyRequest(
     const params = new URL(req.url).searchParams;
     const target = params.get('url');
     if (!target) return errorResponse('invalid_url', 'Add a ?url= parameter.', 400);
-    const userAgent: UserAgentChoice = params.get('ua') === 'googlebot' ? 'googlebot' : 'browser';
 
     try {
-        const page = await fetchPage(target, { ...opts, userAgent });
+        const page = await fetchPage(target, opts);
         let body = JSON.stringify(page);
         if (Buffer.byteLength(body) > MAX_RESPONSE_BYTES) {
             // Rare: heavy escaping pushed the JSON over the platform limit. Trim the page further.
             const ratio = MAX_RESPONSE_BYTES / Buffer.byteLength(body);
-            const trimmed = page.body.slice(0, Math.floor(page.body.length * ratio * 0.95));
-            body = JSON.stringify({ ...page, body: trimmed, html: trimmed, truncated: true });
+            const trimmed = page.html.slice(0, Math.floor(page.html.length * ratio * 0.95));
+            body = JSON.stringify({ ...page, html: trimmed, truncated: true });
         }
         return new Response(body, {
             status: 200,

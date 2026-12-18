@@ -1,0 +1,223 @@
+/* Print: a clean light report via the browser's Print / Save as PDF. The last layer, so it wins without !important. */
+@layer print {
+  .print-header,
+  .print-graph {
+    display: none;
+  }
+
+  @media print {
+    @page {
+      margin: 14mm;
+    }
+
+    :root {
+      color-scheme: light;
+      --surface-0: #fff;
+      --surface-1: #fff;
+      --surface-2: #fff;
+      --surface-3: #f1f5f9;
+      --surface-inset: #f8fafc;
+      --fill-1: #f1f5f9;
+      --fill-2: #e2e8f0;
+      --border: #cbd5e1;
+      --border-light: #e2e8f0;
+      --border-strong: #94a3b8;
+      --text: #111827;
+      --text-muted: #4b5563;
+      --text-dim: #4b5563;
+      --accent: #0369a1;
+      --accent-text: #0369a1;
+      --accent-soft: #e0f2fe;
+      --accent-line: #7dd3fc;
+      --good: #047857;
+      --good-bg: #ecfdf5;
+      --good-border: #6ee7b7;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --warn-border: #fcd34d;
+      --poor: #be123c;
+      --poor-bg: #fff1f2;
+      --poor-border: #fda4af;
+      --intent-txn: #b91c1c;
+      --intent-com: #b45309;
+      --intent-nav: #6d28d9;
+      --intent-inf: #1d4ed8;
+      --shadow-md: none;
+    }
+
+    * {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    html,
+    body {
+      background: #fff;
+    }
+
+    /* Let the results flow over as many pages as they need */
+    .app-container,
+    .workspace,
+    .panel-output,
+    .output-body,
+    .output-inner {
+      display: block;
+      width: auto;
+      height: auto;
+      min-height: 0;
+      max-width: none;
+      padding: 0;
+      overflow: visible;
+      background: none;
+    }
+
+    .skip-link,
+    .app-header,
+    .panel-input,
+    .split-resizer,
+    .panel-header,
+    .panel-footer,
+    .section-nav,
+    .view-switch,
+    .state,
+    .toast-container,
+    .segmented,
+    .table-toolbar,
+    .compare-block-head .btn,
+    #view-cloud,
+    #view-graph,
+    .link-button,
+    .icon-button,
+    .fix-jump,
+    .outline-details > summary,
+    .extracted-details:not([open]),
+    .score-note {
+      display: none;
+    }
+
+    .print-header {
+      display: block;
+      margin-bottom: 14pt;
+    }
+
+    .print-graph:not([hidden]) {
+      display: block;
+      margin-top: 12pt;
+      break-inside: avoid;
+    }
+
+    .print-graph-image {
+      width: 100%;
+      margin: 6pt 0;
+      border-radius: 4pt;
+    }
+
+    .print-topics {
+      padding-left: 16pt;
+      font-size: 9.5pt;
+      line-height: 1.5;
+    }
+
+    .print-topic .cluster-dot {
+      margin-right: 4pt;
+    }
+
+    .print-title {
+      font-size: 17pt;
+      font-weight: 700;
+    }
+
+    .print-meta {
+      color: var(--text-muted);
+      font-size: 9.5pt;
+    }
+
+    /* The table stands in for whichever keyword view was on screen */
+    #view-table[hidden],
+    .outline-details[hidden] {
+      display: block;
+    }
+
+    .fix-cards > li[hidden] {
+      display: grid;
+    }
+
+    .card {
+      margin-bottom: 12pt;
+      padding: 12pt;
+      border-color: var(--border);
+      box-shadow: none;
+      break-inside: auto;
+    }
+
+    .health-metric-box,
+    .check-item,
+    .fix-card,
+    .group-tile,
+    .fact,
+    .data-table tr {
+      break-inside: avoid;
+    }
+
+    .section-title,
+    .fix-title,
+    .subheading {
+      break-after: avoid;
+    }
+
+    .terms-scroll,
+    .table-scroll,
+    .context-list,
+    .extracted-body {
+      max-height: none;
+      overflow: visible;
+    }
+
+    .terms-table,
+    .placement-table {
+      min-width: 0;
+    }
+
+    .terms-scroll .terms-table thead th {
+      position: static;
+    }
+
+    .gauge-value {
+      transition: none;
+    }
+
+    .serp-preview {
+      border: 1px solid var(--border);
+    }
+
+    .range-marker {
+      box-shadow: 0 0 0 2px #fff;
+    }
+
+    .place-chip.strong {
+      color: #075985;
+    }
+
+    .context-list li {
+      border: 1px solid var(--border-light);
+      background: #f8fafc;
+    }
+
+    .context-list mark {
+      background: #fef08a;
+      color: #111827;
+    }
+
+    .spread .spread-base {
+      fill: #cbd5e1;
+    }
+
+    .summary-facts {
+      grid-template-columns: repeat(5, 1fr);
+    }
+
+    .fact:last-child:nth-child(odd) {
+      grid-column: auto;
+    }
+  }
+}

@@ -1,0 +1,80 @@
+/* Drop-down menus. */
+@layer components {
+  .dropdown {
+    position: relative;
+    display: inline-block;
+  }
+
+  .dropdown-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: var(--z-menu);
+    display: none;
+    flex-direction: column;
+    min-width: 200px;
+    margin-top: 6px;
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface-3);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .dropdown-menu.show {
+    display: flex;
+  }
+
+  .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text);
+    font-size: var(--fs-base);
+    text-align: left;
+  }
+
+  .dropdown-item svg {
+    width: 15px;
+    height: 15px;
+    color: var(--text-muted);
+  }
+
+  .dropdown-item:hover:not(:disabled),
+  .dropdown-item:focus-visible {
+    background: var(--fill-2);
+  }
+
+  .dropdown-item:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .dropdown-item:disabled {
+    opacity: 0.45;
+  }
+
+  .dropdown-sep {
+    height: 1px;
+    margin: 4px 6px;
+    background: var(--border);
+  }
+
+  /* Items that stand in for header buttons hidden on narrow screens */
+  .menu-narrow {
+    display: none;
+  }
+
+  @media (max-width: 900px) {
+    .menu-narrow {
+      display: flex;
+    }
+
+    .dropdown-sep.menu-narrow {
+      display: block;
+    }
+  }
+}

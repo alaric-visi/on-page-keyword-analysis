@@ -1,0 +1,180 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`toCsv > matches the recorded export 1`] = `
+"﻿Category,Keyword,Frequency,Density,TF-IDF,Intent signal,Appears in,First use (%)
+High-Frequency,"compost",22,3.5484,0.212903,,"Title; Meta; URL; H1; Subheading; Intro; Alt text",3
+High-Frequency,"heap",10,1.6129,0.087097,,"Meta; Intro; Alt text",4
+High-Frequency,"bin",7,1.1290,0.054194,,"Subheading; Intro",8
+High-Frequency,"greens",7,1.1290,0.057581,,"Meta; Subheading",28
+High-Frequency,"browns",7,1.1290,0.057581,,"Meta; Subheading",28
+High-Frequency,"composting",6,0.9677,0.058065,,"Title; Meta; URL; H1; Subheading; Intro; Alt text",0
+High-Frequency,"grass",6,0.9677,0.044516,,"Subheading",31
+High-Frequency,"clippings",6,0.9677,0.058065,,"Subheading",31
+High-Frequency,"soil",5,0.8065,0.037097,,"Intro",3
+High-Frequency,"mix",5,0.8065,0.034677,,"Intro",5
+High-Frequency,"air",5,0.8065,0.029032,,"Intro",5
+High-Frequency,"material",5,0.8065,0.032258,,"Intro",17
+High-Frequency,"dry",5,0.8065,0.034677,,"",32
+High-Frequency,"little",4,0.6452,0.020645,,"Intro",5
+High-Frequency,"small",4,0.6452,0.022581,,"Intro",12
+High-Frequency,"add",4,0.6452,0.025161,,"Meta",36
+High-Frequency,"easy",4,0.6452,0.023871,,"",61
+High-Frequency,"turning",4,0.6452,0.027742,,"Subheading; Intro",62
+High-Frequency,"home",3,0.4839,0.015484,,"Title; Meta; URL; H1; Intro",0
+High-Frequency,"guide",3,0.4839,0.020323,informational,"Title; Meta; URL; H1; Intro",1
+Key Phrase,"compost bin",6,0.9677,0.052258,,"Subheading; Intro",8
+Key Phrase,"grass clippings",6,0.9677,0.051290,,"Subheading",31
+Key Phrase,"finished compost",3,0.4839,0.024435,,"",19
+Key Phrase,"greens and browns",3,0.4839,0.024677,,"Meta; Subheading",28
+Key Phrase,"home composting",2,0.3226,0.014839,,"Title; Meta; URL; H1; Intro",0
+Key Phrase,"dark crumbly",2,0.3226,0.016129,,"Intro",2
+Key Phrase,"compost heap",2,0.3226,0.018387,,"Meta; Intro; Alt text",3
+Key Phrase,"coffee grounds",2,0.3226,0.014032,,"",31
+Key Phrase,"shredded paper",2,0.3226,0.015161,,"",34
+Key Phrase,"lets air",2,0.3226,0.013065,,"",58
+Related,"add",4,,,,"",36
+Related,"home",3,,,,"",0
+Related,"guide",3,,,informational,"",1
+Related,"garden",3,,,,"",2
+Related,"materials",3,,,,"",5
+Related,"finished",3,,,,"",19
+Related,"cardboard",3,,,,"",33
+Related,"straw",3,,,,"",33
+Related,"plastic",3,,,,"",59
+Related,"turns",2,,,,"",1
+Related,"scraps",2,,,,"",1
+Related,"dark",2,,,,"",2
+Related,"crumbly",2,,,,"",3
+Related,"right",2,,,,"",5
+Related,"put",2,,,,"",7
+Related,"common",2,,,,"",9
+Related,"problems",2,,,,"",9
+Related,"work",2,,,,"",10
+Related,"people",2,,,,"",11
+Related,"months",2,,,,"",18
+Entity (Person),"Elaine Ingham",2,,,,"",19
+Entity (Organisation),"Royal Horticultural Society",2,,,,"",25
+Competitor gap (missing),"bokashi",0,,,,"used by 2 of 2; 25.7 per 1,000 words",
+Competitor gap (underused),"worms",1,,,,"used by 2 of 2; 20.3 per 1,000 words",
+Competitor gap (missing),"hot composting",0,,,,"used by 2 of 2; 20.1 per 1,000 words",
+Competitor gap (underused),"carbon",1,,,,"used by 2 of 2; 14.2 per 1,000 words",
+Competitor gap (underused),"waste",2,,,,"used by 2 of 2; 13 per 1,000 words",
+Competitor gap (missing),"nitrogen ratio",0,,,,"used by 2 of 2; 12.5 per 1,000 words",
+Competitor gap (underused),"wormeries",1,,,,"used by 2 of 2; 12.5 per 1,000 words",
+Competitor gap (missing),"suits",0,,,,"used by 2 of 2; 7.3 per 1,000 words",
+"
+`;
+
+exports[`toMarkdown > matches the recorded report 1`] = `
+"# Keyword Analysis Report
+
+- **Source:** https://garden.example.org/guides/home-composting (fetched via test)
+- **Page title:** Home Composting Guide: How to Make Compost in Your Garden
+- **Analysed:** <date>
+- **Page score:** 94/100 (Content 100, On-page 86, Target keyword 96)
+- **Page intent:** Informational, based on Article schema; title or H1 contains “Guide”; 2 question-style headings
+- **Words:** 620 (about 3 min to read)
+- **Readability:** Fairly Easy (Flesch 77, grade 5.8)
+
+## What to fix first
+1. **On-page:** 2 of 4 images have no alt attribute (e.g. hero-banner-2024.webp, bin.png). Describe informative images in alt text and use alt="" for decorative ones.
+2. **On-page:** Heading levels skip from H2 “Greens and browns” to H4 “A note on grass clippings”. Use the next level down so the outline nests properly.
+3. **On-page:** 2 links use vague text such as “click here”, “read more”. Descriptive link text tells readers and search engines what the linked page is about.
+4. **On-page:** 1 JSON-LD block contains invalid JSON and will be ignored by search engines. Validate it with a structured data testing tool.
+5. **On-page:** Add og:image so links to this page show a proper preview when shared.
+6. **Target keyword:** None of the 6 subheadings mention “home composting”. Using it, or a close variant, in one helps signal the page’s structure.
+7. **Target keyword:** No image alt text mentions “home composting”. Where an image genuinely shows it, say so in the alt text.
+
+## On-page checks
+| Check | Result | Value |
+|---|---|---|
+| Title tag | Pass | 57 characters |
+| Meta description | Pass | 130 characters |
+| H1 heading | Pass | “Home composting: a practical guide” |
+| Heading structure | Warning | H2 → H4 |
+| Indexable | Pass | Yes |
+| Canonical URL | Pass | Points to this page |
+| Language | Pass | en |
+| Mobile viewport | Pass | Present |
+| Image alt text | Problem | 2 of 4 missing |
+| Links | Warning | 3 internal, 1 external |
+| Structured data | Warning | 1 invalid block |
+| Social previews | Warning | Missing og:image |
+
+## Keyword placement
+| Term | Title | Meta description | URL | H1 | Subheadings | First 100 words | Image alt text |
+|---|---|---|---|---|---|---|---|
+| home composting (target) | Exact match | Exact match | Exact match | Exact match | Missing | Exact match | Missing |
+| compost | Exact match | Exact match | Variant (e.g. plural) | Variant (e.g. plural) | Exact match | Exact match | Exact match |
+| heap | Missing | Exact match | Missing | Missing | Missing | Exact match | Exact match |
+| bin | Missing | Missing | Missing | Missing | Exact match | Exact match | Missing |
+| greens | Missing | Exact match | Missing | Missing | Exact match | Missing | Missing |
+| browns | Missing | Exact match | Missing | Missing | Exact match | Missing | Missing |
+
+Target keyword “home composting”: 3 uses in the content (0.5% of words).
+
+## Top keywords
+| Keyword | Count | Density | Appears in |
+|---|---|---|---|
+| compost | 22 | 3.55% | Title, Meta, URL, H1, Subheading, Intro, Alt text |
+| heap | 10 | 1.61% | Meta, Intro, Alt text |
+| bin | 7 | 1.13% | Subheading, Intro |
+| greens | 7 | 1.13% | Meta, Subheading |
+| browns | 7 | 1.13% | Meta, Subheading |
+| composting | 6 | 0.97% | Title, Meta, URL, H1, Subheading, Intro, Alt text |
+| grass | 6 | 0.97% | Subheading |
+| clippings | 6 | 0.97% | Subheading |
+| soil | 5 | 0.81% | Intro |
+| mix | 5 | 0.81% | Intro |
+| air | 5 | 0.81% | Intro |
+| material | 5 | 0.81% | Intro |
+| dry | 5 | 0.81% | — |
+| little | 4 | 0.65% | Intro |
+| small | 4 | 0.65% | Intro |
+
+## Key phrases
+| Phrase | Count |
+|---|---|
+| compost bin | 6 |
+| grass clippings | 6 |
+| finished compost | 3 |
+| greens and browns | 3 |
+| home composting | 2 |
+| dark crumbly | 2 |
+| compost heap | 2 |
+| coffee grounds | 2 |
+| shredded paper | 2 |
+| lets air | 2 |
+
+## Topics
+Keywords that often share sentences, grouped into topics:
+1. **grass · clippings · greens**: grass, clippings, greens, browns, dry
+2. **compost · bin**: compost, bin, soil
+3. **heap · air**: heap, air, material
+4. **composting · home**: composting, home, guide
+5. **mix · add**: mix, add, little
+
+## Competitor comparison
+| Page | Words | Score | Readability | Intent |
+|---|---|---|---|---|
+| Your page | 620 | 94 | 77 | informational |
+| Competitor 1 (rival1.example.com) | 290 | 83 | 66 | unclear |
+| Competitor 2 (rival2.example.com) | 257 | 82 | 74 | commercial |
+
+Topics most competitors cover that your page doesn’t:
+- **bokashi**: missing, used by 2 of 2 (25.7 per 1,000 words)
+- **worms**: underused, used by 2 of 2 (20.3 per 1,000 words)
+- **hot composting**: missing, used by 2 of 2 (20.1 per 1,000 words)
+- **carbon**: underused, used by 2 of 2 (14.2 per 1,000 words)
+- **waste**: underused, used by 2 of 2 (13 per 1,000 words)
+- **nitrogen ratio**: missing, used by 2 of 2 (12.5 per 1,000 words)
+- **wormeries**: underused, used by 2 of 2 (12.5 per 1,000 words)
+- **suits**: missing, used by 2 of 2 (7.3 per 1,000 words)
+
+## Entities
+Elaine Ingham (person, 2), Royal Horticultural Society (organisation, 2)
+
+## Related terms
+\`add\` (4, 1.2×), \`home\` (3, 1.2×), \`guide\` (3, 1.2×), \`garden\` (3, 1.2×), \`materials\` (3, 1.2×), \`finished\` (3, 1.2×), \`cardboard\` (3, 1.2×), \`straw\` (3, 1.2×), \`plastic\` (3, 1.2×), \`turns\` (2, 1.2×), \`scraps\` (2, 1.2×), \`dark\` (2, 1.2×), \`crumbly\` (2, 1.2×), \`right\` (2, 1.2×), \`put\` (2, 1.2×)
+"
+`;

@@ -1,0 +1,25 @@
+/* Entry point. Layers run from general to specific; later layers win whatever their selectors'
+   specificity, so nothing needs !important. Vite inlines the imports into one stylesheet. */
+@layer tokens, base, layout, components, features, utilities, print;
+
+@import "./tokens.css";
+@import "./base.css";
+@import "./layout.css";
+@import "./components/buttons.css";
+@import "./components/forms.css";
+@import "./components/cards.css";
+@import "./components/segmented.css";
+@import "./components/tables.css";
+@import "./components/chips.css";
+@import "./components/menu.css";
+@import "./components/toast.css";
+@import "./components/dialog.css";
+@import "./features/source.css";
+@import "./features/states.css";
+@import "./features/summary.css";
+@import "./features/checks.css";
+@import "./features/terms.css";
+@import "./features/graph.css";
+@import "./features/compare.css";
+@import "./features/extracted.css";
+@import "./print.css";

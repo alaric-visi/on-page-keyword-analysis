@@ -1,0 +1,155 @@
+/* Text fields, selects, number inputs and checkboxes. Borders are 3:1 against their surface. */
+@layer components {
+  .field,
+  .select-input {
+    min-width: 0;
+    padding: 7px 10px;
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-sm);
+    background: var(--surface-inset);
+    color: var(--text);
+    font-size: var(--fs-base);
+    transition: border-color var(--dur-fast) ease, background var(--dur-fast) ease;
+  }
+
+  .field:hover,
+  .select-input:hover {
+    border-color: #7a869c;
+  }
+
+  .field:focus,
+  .select-input:focus {
+    border-color: var(--accent);
+  }
+
+  .field::placeholder {
+    color: var(--text-dim);
+  }
+
+  .select-input {
+    padding-right: 6px;
+    cursor: pointer;
+  }
+
+  .select-input option {
+    background: var(--surface-3);
+    color: var(--text);
+  }
+
+  .select-compact {
+    min-height: 28px;
+    padding: 3px 6px;
+    font-size: var(--fs-sm);
+  }
+
+  textarea.field {
+    display: block;
+    width: 100%;
+    min-height: 110px;
+    padding: 10px 12px;
+    line-height: 1.6;
+    resize: vertical;
+  }
+
+  .field-mono {
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+  }
+
+  .number-input {
+    width: 64px;
+    padding: 5px 6px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  /* An input with an icon inside it */
+  .input-with-icon {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .input-with-icon > svg {
+    position: absolute;
+    left: 12px;
+    width: 16px;
+    height: 16px;
+    color: var(--text-dim);
+    pointer-events: none;
+  }
+
+  .input-with-icon > .field {
+    width: 100%;
+    padding: 10px 12px 10px 36px;
+  }
+
+  .checkbox {
+    appearance: none;
+    flex: none;
+    display: grid;
+    place-content: center;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-xs);
+    background: var(--surface-inset);
+    cursor: pointer;
+    transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease;
+  }
+
+  .checkbox:checked {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .checkbox:checked::after {
+    content: "";
+    width: 5px;
+    height: 9px;
+    margin-top: -2px;
+    border: solid var(--on-accent);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+
+  .field-label {
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+  }
+
+  .field-note {
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+  }
+
+  .field[aria-invalid="true"] {
+    border-color: var(--poor);
+  }
+
+  /* Inline feedback under a field: problems in red, notes muted */
+  .field-feedback {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: var(--fs-sm);
+  }
+
+  .field-feedback:empty {
+    display: none;
+  }
+
+  .field-problem {
+    color: var(--poor);
+  }
+
+  .field-problem::before {
+    content: "✕ ";
+    font-weight: 700;
+  }
+
+  .field-ok {
+    color: var(--text-muted);
+  }
+}

@@ -1,127 +1,166 @@
 # On-Page Keyword Analysis
 
-A standalone TypeScript studio for on-page SEO auditing, client-side natural language processing, term co-occurrence graph visualisation, search intent classification, and competitor content benchmarking.
+A modular TypeScript studio for on-page SEO auditing, client-side natural language processing, **interactive D3 knowledge/topic graph visualisation**, search intent classification, readability scoring, and competitor content gap benchmarking.
 
-All linguistic processing—tokenisation, Porter2 stemming, Zipf-scaled TF-IDF, readability scoring, MATTR lexical diversity, co-occurrence clustering, and keyword placement checks—runs **100% client-side in the browser** with no external AI/SEO API keys required. A same-origin, SSRF-hardened proxy (`/api/fetch-page`) is included for fetching public webpage HTML alongside HTTP response status, redirect chains, headers, and TTFB timing.
+All linguistic analysis—tokenisation, Porter2 stemming, Zipf-scaled TF-IDF, readability, MATTR lexical diversity, Ochiai/cosine term association, deterministic Louvain modularity clustering, keyword placement, and concordance—runs **100% client-side in the browser** with zero external SEO/AI API keys. Public webpage fetching is handled exclusively by a same-origin, SSRF-hardened proxy (`/api/fetch-page`) backed by a shared Node adapter (`netlify/lib/node-adapter.ts`) for Vite dev/preview, standalone Node hosting, and Netlify Functions.
 
 ---
 
 ## Screenshots
 
+### Interactive Knowledge Graph & Topic Clusters (D3 Force + Louvain)
+Topics are automatically discovered using deterministic **Louvain modularity clustering** over Ochiai/cosine sentence co-occurrence strengths and rendered inside convex-hull topic outlines (`d3-polygon`). Includes live term search, term-count cap (`10–60`), link-strength threshold slider, zoom/pan, drag-to-pin, keyboard navigation, fullscreen expansion, and PNG export.
+
+![Inline D3 Knowledge Graph showing 30 terms, 71 links, and 3 topic clusters on MDN HTTP Caching](docs/screenshots/cooccurrence-graph.png)
+
+*Expanded fullscreen view analysing the repository's `tests/fixtures/article.html` sample (20 terms, 21 links, and 5 distinct topic clusters):*
+
+![Expanded Fullscreen Knowledge Graph with 5 Louvain topic clusters](docs/screenshots/knowledge-graph-expanded.png)
+
 ### Studio Overview, SEO Score & Priority Fixes
+Split view combining URL or pasted HTML/text input, optional competitor URLs, target & secondary keywords, circular overall score gauge, group score bars, summary facts, and prioritised **What to fix first** recommendations.
+
 ![Studio Overview and SEO Score Summary](docs/screenshots/overview-summary.png)
 
+### Competitor Gap Benchmarking & Content Checks
+Cross-corpus comparison highlights topics competitors cover that your page misses or underuses (with median vs. your page rates per 1,000 words), unique strengths, and **Content checks** (`Readability`, `Depth`, `Word variety`, `Keyword repetition`).
+
+![Competitor Comparison Gaps and Content Checks](docs/screenshots/competitor-gaps.png)
+
 ### On-Page Checks & Search Result (SERP) Preview
+Live search snippet preview paired with technical checks covering title tag length, meta description, canonical/robots/Open Graph tags, structured data (JSON-LD validation), heading outline hierarchy, image `alt` coverage, and HTTP response diagnostics (`status`, `HTTPS`, `TTFB`, compression).
+
 ![On-Page Checks and SERP Preview](docs/screenshots/on-page-serp-checks.png)
 
-### Heading Outline & Target Keyword Placement Matrix
-![Heading Outline and Target Keyword Placement Matrix](docs/screenshots/keyword-placement.png)
+### Target & Secondary Keyword Placement Matrix
+Tracks exact matches, stemmed variants, and partial word presence across 7 structural zones (`Title`, `Meta description`, `URL`, `H1`, `Subheadings`, `First 100 words`, and `Image alt text`). Secondary keywords are tracked without affecting the target keyword score.
 
-### Interactive Co-Occurrence Network & Topic Clusters
-![Interactive Co-Occurrence Graph and Topic Clusters](docs/screenshots/cooccurrence-graph.png)
+![Target and Secondary Keyword Placement Matrix](docs/screenshots/keyword-placement.png)
 
-### Keyword Frequency Table & Sentence Concordance
-![Keywords Table and Sentence Context Concordance](docs/screenshots/keywords-concordance.png)
+### Keywords Table, Sparklines & Sentence Concordance
+Searchable, sortable keyword table displaying frequency, density, Zipf TF-IDF, `Appears in` location chips, inline text-spread sparklines, filtered CSV export (`Download view (CSV)`), and clickable **in-context sentence concordance**.
+
+![Keywords Table and Sentence Concordance](docs/screenshots/keywords-concordance.png)
+
+### Extracted Source Text & Diagnostics
+Displays extracted word/sentence/character stats, share of page text, processing time, and expandable extracted blocks with optional long-sentence highlighting (`> 25 words`) and active term highlighting.
+
+![Extracted Source Text with highlighted keywords and long sentence option](docs/screenshots/source-text.png)
 
 ---
 
-## Architecture Overview
+## Architecture
+
+The codebase is organised into four cleanly separated layers:
 
 ```text
-┌───────────────────────────────────────────────────────────────────────────┐
-│ Browser (index.html + src/main.ts + src/app.ts + src/styles.css)         │
-│  ├── Input Modes: Public Webpage URL (+ Competitors) │ Pasted HTML / Text │
-│  ├── Pure NLP & SEO Engine (src/core.ts + src/wordfreq-en.ts)            │
-│  ├── Interactive HTML5 Canvas Force-Directed Graph (ForceGraph)           │
-│  └── Exports: CSV (UTF-8 BOM), JSON, Markdown, Share URL, Print/PDF       │
-└───────────────────────────────┬───────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────┐
+│ UI Layer (src/ui/ + src/styles/ + index.html)                           │
+│  ├── Input, validation, history, prefs & URL state                      │
+│  ├── Section renderers: summary, score, checks, compare, terms, source  │
+│  ├── D3 Knowledge Graph (src/ui/graph/: model, layout, renderer, view)  │
+│  └── Exports: CSV, JSON, Markdown, shareable URL, PNG graph, Print/PDF  │
+└───────────────────────────────┬─────────────────────────────────────────┘
+                                │ pure calls (no DOM in core)
+                                ▼
+┌─────────────────────────────────────────────────────────────────────────┐
+│ Analysis Engine (src/core/ + src/wordfreq-en.ts)                        │
+│  ├── Extract: HTML (injectable DOMParser) & plain text                  │
+│  ├── Text: tokenisation, Porter2 stemmer, readability & MATTR           │
+│  ├── Stats: frequency, phrases, related terms, entities, TF-IDF         │
+│  ├── Knowledge Graph: Ochiai co-occurrence + Louvain clustering         │
+│  ├── Checks & Scoring: content (40%), on-page (35%), target (25%)       │
+│  └── Competitor comparison & sentence concordance                       │
+└───────────────────────────────┬─────────────────────────────────────────┘
                                 │ GET /api/fetch-page?url=...
                                 ▼
-┌───────────────────────────────────────────────────────────────────────────┐
-│ Same-Origin SSRF-Hardened Fetcher (netlify/lib/page-proxy.ts)             │
-│  ├── Vite Dev & Preview Middleware (vite.config.ts)                       │
-│  ├── Netlify Function (/api/fetch-page -> netlify/functions/fetch-page.mts)│
-│  └── Standalone Node Production Server (server.mjs)                       │
-└───────────────────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────┐
+│ Same-Origin SSRF-Hardened Fetcher (netlify/lib/page-proxy.ts)           │
+│  ├── netlify/lib/node-adapter.ts (Node HTTP ↔ Web Request/Response)     │
+│  ├── Vite dev/preview middleware (vite.config.ts)                       │
+│  ├── Standalone Node server (server.mjs)                                │
+│  └── Netlify Function (netlify/functions/fetch-page.mts)                │
+└─────────────────────────────────────────────────────────────────────────┘
 ```
 
-### Fetching Strategy & Fallbacks (`src/app.ts`)
-1. **Primary (`GET /api/fetch-page`)**: Used when served over `http:` or `https:` to retrieve raw HTML, status codes, redirect hops, selected response headers, and `ttfbMs`/`totalMs` timings. Non-availability falls through only if the endpoint is absent (`ProxyUnavailable`); upstream `4xx`/`5xx` or SSRF rejections are surfaced directly.
-2. **Client-Side Fallbacks** *(only when `/api/fetch-page` is not deployed, e.g., static hosting or `file://`)*:
-   - **Wikipedia Action API** (`/w/api.php?action=parse`) and **Wikipedia REST API** (`/api/rest_v1/page/html/...`) for `*.wikipedia.org` URLs.
-   - **Public CORS Proxies** (`api.allorigins.win`, `api.codetabs.com`, `corsproxy.io`) with bot-block detection (`looksBlocked`).
+### Same-Origin Fetching (`src/ui/fetch.ts`)
+URL fetches go **exclusively** through `/api/fetch-page` (configured via `<meta name="keyword-analyser-proxy">`). Third-party public CORS proxies and Wikipedia fallback APIs are intentionally absent so upstream errors, `404` responses, and SSRF rejections are reported directly and never silently retried elsewhere. When running without a backend (e.g., static hosting or an offline environment), use the **Paste text or HTML** tab.
 
 ---
 
-## NLP & SEO Engine (`src/core.ts`)
+## Knowledge Graph & Topic Clustering
 
-### Linguistic Processing
-- **Tokenisation & Stop-Word Filtering**: Splits sentences and words while preserving internal apostrophes for contractions, with configurable stop-word removal (`STOP_WORDS`).
-- **Porter2 Stemming**: Implements the Snowball English v3.1.1 Porter2 algorithm (`porter2`) with memoised caching (`stemCache`) to optionally group morphological variants (`Group word forms`).
-- **Zipf-Bucketed TF-IDF**: Computes `IDF = 9 - Zipf` against an embedded 19,846-word English frequency lexicon (`src/wordfreq-en.ts`, derived from Speer `wordfreq`, CC BY-SA 4.0) to highlight domain-specific terms over common background vocabulary.
-- **Readability & Lexical Diversity**:
-  - **Flesch Reading Ease & US Grade Level** (`analyzeReadingLevel`) calculated on paragraph copy (excluding headings and tables), flagging sentences over 25 words (`LONG_SENTENCE_WORDS`) and estimating reading time at 238 WPM.
-  - **MATTR (Moving-Average Type-Token Ratio)** (`movingTTR`, 50-word sliding window) to detect repetitive prose independent of document length.
-- **Search Intent Classification**: Matches terms and structural page cues against `INTENT_PATTERNS` across four categories: `transactional`, `commercial`, `navigational`, and `informational`.
+Implemented across [`src/core/graph.ts`](src/core/graph.ts) and [`src/ui/graph/`](src/ui/graph/):
 
-### Co-Occurrence Graph & Clustering
-- Selects up to `GRAPH_NODE_LIMIT = 26` top terms and links pairs co-occurring within the same sentences.
-- Runs deterministic **weighted label propagation** (`clusterNodes`, up to 25 iterations) to assign topic clusters without non-deterministic layout colour drift.
-- Renders an interactive HTML5 Canvas force-directed graph (`ForceGraph` in `src/app.ts`) supporting hover tooltips, node selection for sentence concordance (`concordance`), drag-to-pin, and double-click/double-tap to unpin.
+1. **Sentence Co-Occurrence (`termPairs`, `entityPairs`)**: Counts how many sentences each top term (default `30`, configurable `10–60` via `GRAPH_NODES`) appears in and how many sentences each pair shares.
+2. **Association Weighting (`associations`)**: Uses the **Ochiai / cosine coefficient** so ubiquitous terms don't dominate every edge:
+   $$\text{strength}(A, B) = \frac{\text{shared sentences}}{\sqrt{\text{sentences}(A) \times \text{sentences}(B)}}$$
+   Pairs require at least `MIN_SHARED = 2` shared sentences when the graph is dense enough (falling back to `1` for sparser phrase/entity lists).
+3. **Readable Edge Pruning (`strongestLinks`)**: Retains each term's top `LINKS_PER_TERM = 3` strongest links (symmetric).
+4. **Deterministic Louvain Clustering (`louvain`)**: Optimises modularity iteratively in fixed index order (ties go to the lower community ID), guaranteeing reproducible topic assignments for the same text.
+5. **Topic Naming (`topicName`)**: Ranks members inside each cluster by internal edge strength weighted by `√sentences` and selects up to 3 non-overlapping representative terms (capped around `MAX_NAME_LENGTH = 36` characters).
+6. **D3 Layout & Canvas Renderer (`src/ui/graph/`)**:
+   - **Layout (`layout.ts`)**: `d3-force` with link distance scaled by inverse strength, many-body charge, collision avoidance, elliptical topic anchors shaped to the canvas aspect ratio, and deterministic golden-angle spiral seeding (`STATIC_TICKS = 300` when `prefers-reduced-motion` is enabled).
+   - **Scene (`model.ts`)**: Preserves positions and pins across re-analyses by term `key` so adjusting options doesn't scramble the graph.
+   - **Renderer (`renderer.ts`)**: Draws `d3-polygon` convex hulls per topic, curved links, nodes sized by square-root frequency, and screen-space collision-avoiding labels that remain legible at every zoom level.
+   - **Interaction (`GraphView.ts`)**: `d3-zoom` (pinch / `⌘`/`Ctrl`+scroll inline; full gestures when expanded), `d3-drag` node pinning, hover/keyboard neighbourhood highlighting, live term search, topic isolation from the legend, link-strength slider, and PNG export with caption.
 
-### Weighted Page Score & Benchmarks
-Overall page scores combine three weighted check groups (`GROUP_WEIGHTS`):
-- **Content (`40%`)**: Readability (`good >= 50`, `warning >= 30`), word depth (`good >= 600`, `warning >= 300`), lexical diversity (`MATTR >= 0.78`), and peak term density / stuffing guard (`warning >= 4%`, `poor > 6%`).
-- **On-Page (`35%`)**: HTML `<title>` length (`30–60` chars), meta description length (`70–160` chars), H1/heading outline hierarchy, canonical/robots/social meta tags, and image `alt` coverage (`altMissing <= 20%`).
-- **Target Keyword (`25%`)**: Evaluates exact, stemmed variant, and partial word presence across 7 structural zones (`Title`, `Meta description`, `URL`, `H1`, `Subheadings`, `First 100 words`, and `Image alt text`).
+---
 
-### Competitor Comparison (`compareSources`)
-Analyses multiple competitor URLs alongside the primary page to compute cross-corpus TF-IDF distinctive terms, surface **missing or underused topic gaps** with competitor sentence examples, identify unmentioned named entities, and highlight unique topical strengths.
+## Checks, Scoring & NLP Details
+
+- **Group Weights (`src/core/scoring.ts`)**:
+  - **Content (`40%`)**: Flesch Reading Ease (`good ≥ 50`, `warning ≥ 30`), word depth, 50-word sliding-window **MATTR** (`movingTTR`), and peak single-term repetition / stuffing.
+  - **On-Page (`35%`)**: `<title>` and meta description length, canonical/robots/Open Graph checks, JSON-LD validation, heading outline hierarchy (flags skipped levels such as `H2 → H4`), image `alt` coverage (ignoring decorative/spacer images), and HTTP checks when fetched via `/api/fetch-page`.
+  - **Target Keyword (`25%`)**: Scores the target keyword across the 7 placement zones plus content usage, density, and intent alignment. Secondary keywords (`MAX_SECONDARY`) appear in the placement matrix and exports without affecting the score.
+- **Recommendations**: Up to `MAX_RECOMMENDATIONS = 8` actionable items sorted by severity (`poor → warning`) then weight.
+- **Porter2 Stemmer (`src/core/text/porter2.ts`)**: Snowball English v3.1.1 implementation for optional morphological grouping and variant matching.
+- **Zipf Background Lexicon (`src/wordfreq-en.ts`)**: Embedded 19,846-word English frequency table derived from Robyn Speer's `wordfreq` corpus (CC BY-SA 4.0) for Zipf-scaled TF-IDF.
 
 ---
 
 ## SSRF-Hardened Page Proxy (`netlify/lib/page-proxy.ts`)
 
-The server-side fetcher enforces strict protections against SSRF and open-proxy abuse:
-- **Scheme & Port Allowlist**: Accepts only `http:`/`https:` on ports `80` and `443`, rejecting embedded credentials and hostnames such as `localhost`, `*.local`, `*.internal`, or single-label hosts.
-- **Connect-Time DNS Pinning (`guardedLookup`)**: Uses a custom `dns.lookup` callback checked against `net.BlockList` for private, loopback, link-local/cloud metadata (`169.254.0.0/16`), CGNAT (`100.64.0.0/10`), multicast, reserved IPv4, IPv6 unique-local/link-local, and `::ffff:` IPv4-mapped ranges—mitigating DNS rebinding across up to 5 validated redirect hops.
-- **Abuse & Payload Controls**:
-  - `GET` requests only; rejects cross-site browser requests via `Sec-Fetch-Site`.
-  - Text/markup `Content-Type` enforcement (`text/*`, `application/xhtml+xml`, `xml`, `json`, `ld+json`).
-  - `15s` request budget, `4 MB` decompressed body cap (defusing compression bombs), and `5.5 MB` JSON response cap for Netlify Functions.
-  - Rate-limited to `60` requests per `60s` per IP/domain in [fetch-page.mts](netlify/functions/fetch-page.mts).
+- Allows only `http:`/`https:` on standard ports (`80`, `443`); blocks embedded credentials, `localhost`, `*.localhost`, `*.local`, `*.internal`, and single-label hostnames.
+- Checks IP literals and DNS answers **at connect time** (`guardedLookup`) against `net.BlockList` covering private, loopback, CGNAT, link-local/cloud metadata (`169.254.0.0/16`), multicast, reserved IPv4, unique-local/link-local IPv6, and `::ffff:` IPv4-mapped addresses across every redirect hop (up to 5 redirects).
+- `GET` only; rejects cross-site browser requests (`Sec-Fetch-Site`), enforces text/HTML/JSON/XML content types, caps decompressed bodies, handles charset decoding (`Content-Type` / `<meta charset>` / BOM), and returns structured `ProxyPage` JSON including status, redirects, selected headers, and `ttfbMs`/`totalMs` timings.
+- Rate-limited in [`netlify/functions/fetch-page.mts`](netlify/functions/fetch-page.mts).
 
 ---
 
 ## Getting Started
 
 ### Prerequisites
-- **Node.js 18+** (tested on Node 22)
+- **Node.js 18+**
 - **npm**
 
-### Local Development
-```bash
-npm install
-npm run dev
-```
-Starts the Vite dev server (default `http://localhost:5173`) with the local `/api/fetch-page` middleware automatically mounted via `vite.config.ts`.
-
-### Available Scripts
+### Commands
 
 | Command | Description |
 | --- | --- |
-| `npm run dev` | Start Vite dev server with local `/api/fetch-page` proxy |
-| `npm run build` | Run `tsc --noEmit` and build production assets into `dist/` |
-| `npm run preview` | Serve the `dist/` production build with local `/api/fetch-page` proxy |
-| `npm start` | Run the standalone Node production server (`server.mjs`, default port `8765`) |
+| `npm install` | Install dependencies |
+| `npm run dev` | Start Vite dev server with local `/api/fetch-page` middleware |
+| `npm run build` | Type-check (`tsc --noEmit`) and build production bundle into `dist/` |
+| `npm run preview` | Preview `dist/` locally with `/api/fetch-page` middleware |
+| `npm start` | Run standalone Node server (`server.mjs`, default port `8765`) |
 | `npm run typecheck` | Run TypeScript type-checking (`tsc --noEmit`) |
+| `npm test` | Run the Vitest suite (`10` test files, `148` tests) |
+| `npm run test:watch` | Run Vitest in watch mode |
+
+### Testing
+The repository includes **10 Vitest test files (148 tests)** covering:
+- **Core engine** (`tests/core/`): tokenisation, Porter2 stemming, readability, MATTR, full analysis snapshots, and Louvain graph clustering.
+- **UI & exports** (`tests/ui/`): `jsdom`-based tests for forms, history, tables, D3 graph interactions, and CSV/JSON/Markdown export snapshots.
+- **Proxy security** (`tests/proxy/page-proxy.test.ts`): IP blocking, URL validation, header/charset handling, redirect loops, size caps, and live local-server integration tests.
+- **Utilities** (`tests/shared/pool.test.ts`): concurrency pool behaviour.
+- **Fixtures** (`tests/fixtures/`): `article.html`, `product.html`, `competitor-a.html`, `competitor-b.html`, and `plain.txt`.
 
 ---
 
 ## Deployment
 
 ### Netlify
-`netlify.toml` configures the build command (`npm run build`), static publish directory (`dist`), `esbuild`-bundled function (`netlify/functions/fetch-page.mts` exposed at `/api/fetch-page`), and security response headers (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`) with no environment variables required.
+`netlify.toml` configures `npm run build`, publishes `dist/`, bundles `netlify/functions/fetch-page.mts` at `/api/fetch-page` with `esbuild`, and sets standard security headers with no environment variables required.
 
 ### Standalone Node.js
 ```bash
@@ -129,7 +168,7 @@ npm install
 npm run build
 PORT=8765 npm start
 ```
-`server.mjs` serves static assets from `dist/` and routes `GET /api/fetch-page` through `netlify/lib/page-proxy.ts` via `tsx/esm/api`.
+`server.mjs` serves `dist/` and delegates `GET /api/fetch-page` through `netlify/lib/node-adapter.ts` to `netlify/lib/page-proxy.ts`.
 
 ---
 
@@ -137,27 +176,39 @@ PORT=8765 npm start
 
 ```text
 .
-├── index.html                        # Studio HTML shell, panels, SERP preview, and About modal
-├── netlify.toml                      # Netlify build, functions, and security header config
-├── package.json                      # Scripts and dependencies (@netlify/functions, Vite, TypeScript, tsx)
-├── server.mjs                        # Standalone Node HTTP server for dist/ + /api/fetch-page
+├── index.html                        # Studio HTML shell, panels, SERP preview & About dialog
+├── netlify.toml                      # Netlify build, function & header configuration
+├── package.json                      # Dependencies (d3-*, @netlify/functions, vite, vitest) & scripts
+├── server.mjs                        # Standalone Node server (dist/ + /api/fetch-page)
 ├── tsconfig.json                     # TypeScript configuration
-├── vite.config.ts                    # Vite config + /api/fetch-page dev/preview middleware
-├── docs/
-│   └── screenshots/                  # Application screenshots referenced in README
+├── vite.config.ts                    # Vite build & /api/fetch-page middleware
+├── vitest.config.ts                  # Vitest test configuration
+├── docs/screenshots/                 # README screenshots
 ├── netlify/
-│   ├── functions/
-│   │   └── fetch-page.mts            # Netlify Function exposing GET /api/fetch-page
+│   ├── functions/fetch-page.mts      # Netlify Function endpoint for /api/fetch-page
 │   └── lib/
-│       └── page-proxy.ts             # SSRF-hardened page fetcher and HTTP handler
-└── src/
-    ├── main.ts                       # TypeScript entrypoint and About dialog wiring
-    ├── app.ts                        # UI controller, URL fetching, ForceGraph canvas, exports
-    ├── core.ts                       # Pure NLP, readability, intent, SEO scoring, and gap engine
-    ├── wordfreq-en.ts                # Zipf-bucketed English word-frequency corpus (19,846 words)
-    ├── types.ts                      # Shared TypeScript interfaces and global declarations
-    └── styles.css                    # Dark studio stylesheet + print report styles
+│       ├── node-adapter.ts           # Node IncomingMessage/ServerResponse ↔ Web API adapter
+│       └── page-proxy.ts             # SSRF-hardened page fetcher
+├── src/
+│   ├── main.ts                       # Entrypoint wiring
+│   ├── wordfreq-en.ts                # Zipf English word-frequency corpus (19,846 words)
+│   ├── core/                         # Pure NLP, checks, scoring, Louvain graph & comparison engine
+│   │   ├── checks/                   # check.ts, content.ts, http.ts, onpage.ts, target.ts
+│   │   ├── extract/                  # html.ts, text.ts
+│   │   ├── text/                     # porter2.ts, readability.ts, tokens.ts
+│   │   └── *.ts                      # analyse, compare, concordance, entities, frequency, graph, intent, placement, scoring, sentences, terms, types, url, util
+│   ├── shared/                       # format.ts, pool.ts
+│   ├── styles/                       # tokens.css, base.css, layout.css, print.css, components/, features/
+│   └── ui/
+│       ├── graph/                    # GraphView.ts, layout.ts, model.ts, palette.ts, renderer.ts
+│       ├── render/                   # checks.ts, compare.ts, extracted.ts, score.ts, summary.ts, terms.ts
+│       ├── export/                   # csv.ts, json.ts, markdown.ts
+│       └── *.ts                      # controls, dom, fetch, form, history, keywords, labels, layout, menu, prefs, results, run, sections, state, status, table
+└── tests/                            # Vitest unit, snapshot, UI (jsdom) & proxy tests + fixtures
 ```
+
+---
 
 ## License & Attributions
 - Background word-frequency data in `src/wordfreq-en.ts` is derived from Robyn Speer's `wordfreq` corpus (CC BY-SA 4.0, [doi:10.5281/zenodo.7199437](https://doi.org/10.5281/zenodo.7199437)).
+- Repository code is licensed under the MIT License (`LICENSE`).

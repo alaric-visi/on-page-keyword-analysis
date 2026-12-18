@@ -1,0 +1,343 @@
+/* The empty state, and the loader: step progress over skeleton cards. */
+@layer features {
+  .state {
+    margin-bottom: var(--space-5);
+  }
+
+  /* --- Empty state --------------------------------------------------------------------- */
+  .empty-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    padding: 56px var(--space-6);
+    text-align: center;
+  }
+
+  .empty-icon {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    margin-bottom: var(--space-1);
+    border-radius: var(--radius-lg);
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-line);
+    color: var(--accent);
+  }
+
+  .empty-title {
+    font-size: var(--fs-xl);
+    font-weight: 650;
+  }
+
+  .empty-subtitle {
+    max-width: 480px;
+    color: var(--text-muted);
+    font-size: var(--fs-md);
+  }
+
+  .empty-steps {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2) var(--space-5);
+    margin-top: var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--fs-base);
+    list-style: none;
+    counter-reset: empty-step;
+  }
+
+  .empty-steps li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    counter-increment: empty-step;
+  }
+
+  .empty-steps li::before {
+    content: counter(empty-step);
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+  }
+
+  .samples {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--border-light);
+    width: min(100%, 560px);
+  }
+
+  .samples-label {
+    color: var(--text-dim);
+    font-size: var(--fs-sm);
+  }
+
+  .sample-list {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+  }
+
+  .sample-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-full);
+    background: var(--fill-1);
+    color: var(--text);
+    font-size: var(--fs-base);
+    transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease;
+  }
+
+  .sample-chip:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent-line);
+  }
+
+  .sample-chip svg {
+    width: 13px;
+    height: 13px;
+    color: var(--accent);
+  }
+
+  /* --- Loader ------------------------------------------------------------------------- */
+  .loader-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+
+  .loader-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .loader-spinner {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border: 2.5px solid var(--fill-2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.9s linear infinite;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .loader-status {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--fs-md);
+    font-weight: 500;
+  }
+
+  .loader-steps {
+    list-style: none;
+    display: flex;
+    gap: var(--space-2);
+    counter-reset: step;
+  }
+
+  .loader-step {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    color: var(--text-dim);
+    font-size: var(--fs-sm);
+    counter-increment: step;
+  }
+
+  /* Each step is a bar; done steps fill, the current one pulses */
+  .loader-step::before {
+    content: "";
+    height: 4px;
+    border-radius: 2px;
+    background: var(--fill-2);
+  }
+
+  .loader-step.is-done {
+    color: var(--text-muted);
+  }
+
+  /* Competitor pages fetched in parallel: one chip each */
+  .loader-fetches {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .fetch-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-width: 100%;
+    padding: 4px 10px 4px 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-full);
+    background: var(--fill-1);
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+  }
+
+  .fetch-label {
+    color: var(--text);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .fetch-host {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Waiting: a hollow ring. Fetching: a spinning arc. Done: a tick. Failed: a cross. */
+  .fetch-icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 14px;
+    height: 14px;
+    border: 1.5px solid var(--text-dim);
+    border-radius: 50%;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .fetch-chip[data-state="fetching"] .fetch-icon {
+    border-color: var(--fill-2);
+    border-top-color: var(--accent);
+    animation: spin 0.9s linear infinite;
+  }
+
+  .fetch-chip[data-state="done"] {
+    border-color: var(--good-border);
+  }
+
+  .fetch-chip[data-state="done"] .fetch-icon {
+    border-color: var(--good);
+    background: var(--good);
+    color: var(--surface-0);
+  }
+
+  .fetch-chip[data-state="done"] .fetch-icon::after {
+    content: "✓";
+  }
+
+  .fetch-chip[data-state="failed"] {
+    border-color: var(--poor-border);
+  }
+
+  .fetch-chip[data-state="failed"] .fetch-icon {
+    border-color: var(--poor);
+    background: var(--poor);
+    color: var(--surface-0);
+  }
+
+  .fetch-chip[data-state="failed"] .fetch-icon::after {
+    content: "✕";
+  }
+
+  .loader-step.is-done::before {
+    background: var(--accent);
+  }
+
+  .loader-step.is-active {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .loader-step.is-active::before {
+    background: linear-gradient(90deg, var(--accent) 0 40%, var(--fill-2) 40%);
+    background-size: 250% 100%;
+    animation: step-progress 1.4s var(--ease) infinite;
+  }
+
+  @keyframes step-progress {
+    from { background-position: 100% 0; }
+    to { background-position: -50% 0; }
+  }
+
+  .loader-step-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Placeholder cards in the shape of the results */
+  .skeleton-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .skeleton-row {
+    display: flex;
+    gap: var(--space-3);
+  }
+
+  .skeleton {
+    height: 12px;
+    border-radius: var(--radius-xs);
+    background: linear-gradient(90deg, var(--fill-1) 0%, var(--fill-2) 50%, var(--fill-1) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.6s ease-in-out infinite;
+  }
+
+  .skeleton.is-title { width: 45%; height: 20px; }
+  .skeleton.is-wide { width: 90%; }
+  .skeleton.is-mid { width: 65%; }
+  .skeleton.is-short { width: 35%; }
+  .skeleton.is-ring { flex: none; width: 96px; height: 96px; border-radius: 50%; }
+  .skeleton.is-tile { flex: 1; height: 64px; border-radius: var(--radius-md); }
+
+  @keyframes shimmer {
+    from { background-position: 100% 0; }
+    to { background-position: -100% 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton,
+    .loader-step.is-active::before {
+      animation: none;
+    }
+
+    .loader-step.is-active::before {
+      background: var(--accent-line);
+    }
+  }
+
+  @media (max-width: 560px) {
+    .loader-step-label {
+      display: none;
+    }
+
+    .loader-step.is-active .loader-step-label {
+      display: none;
+    }
+  }
+}

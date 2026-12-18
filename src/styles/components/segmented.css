@@ -1,0 +1,49 @@
+/* Segmented controls: a row of toggle buttons, one pressed. */
+@layer components {
+  .segmented {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface-inset);
+  }
+
+  .segment {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 4px 12px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: var(--fs-base);
+    font-weight: 500;
+    transition: background var(--dur-fast) ease, color var(--dur-fast) ease;
+  }
+
+  .segment:hover {
+    color: var(--text);
+  }
+
+  .segment.active,
+  .segment[aria-selected="true"] {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+
+  .segment-count {
+    min-width: 1.6em;
+    padding: 0 5px;
+    border-radius: var(--radius-full);
+    background: var(--fill-2);
+    color: inherit;
+    font-size: var(--fs-xs);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+}
