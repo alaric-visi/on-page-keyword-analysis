@@ -46,5 +46,9 @@ export function checkMaker(group: CheckGroup): (spec: CheckSpec) => Check {
   });
 }
 
+/** Good at or above one threshold, a warning at or above a lower one, otherwise poor. */
+export const statusAtLeast = (value: number, t: { good: number; warning: number }): 'good' | 'warning' | 'poor' =>
+  value >= t.good ? 'good' : value >= t.warning ? 'warning' : 'poor';
+
 export const stuffingStatus = (density: number): CheckStatus =>
   density > THRESHOLDS.stuffing.poor ? 'poor' : density >= THRESHOLDS.stuffing.warning ? 'warning' : 'good';

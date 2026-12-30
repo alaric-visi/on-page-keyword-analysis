@@ -1,6 +1,6 @@
 /** CSV export of every term list, plus competitor gaps when there's a comparison. */
-import { PLACEMENT_COLUMNS, type Comparison, type Entity, type Results, type Term, type TermSet } from '../../core';
-import { PLACE_LABELS } from '../labels';
+import { PLACEMENT_COLUMNS, type Comparison, type Entity, type PlacementId, type Results, type Term, type TermSet } from '../../core';
+import { placeNames } from '../labels';
 
 /** Quote a cell; a leading = + - @ is escaped so spreadsheets don't run it as a formula. */
 export function csvCell(value: unknown): string {
@@ -10,43 +10,28 @@ export function csvCell(value: unknown): string {
 
 const num = (v: number | null | undefined, digits: number) => (typeof v === 'number' ? v.toFixed(digits) : '');
 
+const placesCell = (places?: readonly PlacementId[]) => csvCell(placeNames(places).join('; '));
+
 const HEADER = 'Category,Keyword,Frequency,Density,TF-IDF,Intent signal,Appears in,First use (%)';
 
 function termRow(category: string, t: Term): string {
-  const places = (t.places || []).map((p) => PLACE_LABELS[p]).join('; ');
-  return [category, csvCell(t.word), t.freq, num(t.density, 4), num(t.tfidf, 6), t.intent || '', csvCell(places), t.spread ? t.spread.first : ''].join(',');
+  return [category, csvCell(t.word), t.freq, num(t.density, 4), num(t.tfidf, 6), t.intent || '', placesCell(t.places), t.spread?.first ?? ''].join(',');
 }
 
+type ViewColumn = [label: string, value: (t: Term) => unknown];
+
+const wordColumn = (label: string): ViewColumn => [label, (t) => csvCell(t.word)];
+const usesColumn = (label: string): ViewColumn => [label, (t) => t.freq];
+const DENSITY: ViewColumn = ['Density (%)', (t) => num(t.density, 4)];
+const PLACES: ViewColumn = ['Appears in', (t) => placesCell(t.places)];
+const FIRST_USE: ViewColumn = ['First use (%)', (t) => t.spread?.first ?? ''];
+
 /** The columns of one term set's table, for exporting it as shown. */
-const VIEW_COLUMNS: Record<TermSet, [string, (t: Term) => unknown][]> = {
-  frequency: [
-    ['Term', (t) => csvCell(t.word)],
-    ['Count', (t) => t.freq],
-    ['Density (%)', (t) => num(t.density, 4)],
-    ['TF-IDF', (t) => num(t.tfidf, 6)],
-    ['Appears in', (t) => csvCell((t.places || []).map((p) => PLACE_LABELS[p]).join('; '))],
-    ['First use (%)', (t) => t.spread?.first ?? '']
-  ],
-  phrase: [
-    ['Phrase', (t) => csvCell(t.word)],
-    ['Count', (t) => t.freq],
-    ['Density (%)', (t) => num(t.density, 4)],
-    ['Appears in', (t) => csvCell((t.places || []).map((p) => PLACE_LABELS[p]).join('; '))],
-    ['First use (%)', (t) => t.spread?.first ?? '']
-  ],
-  related: [
-    ['Term', (t) => csvCell(t.word)],
-    ['Near keywords', (t) => t.freq],
-    ['Total uses', (t) => t.total ?? ''],
-    ['Association (x)', (t) => t.lift ?? ''],
-    ['First use (%)', (t) => t.spread?.first ?? '']
-  ],
-  entities: [
-    ['Name', (t) => csvCell(t.word)],
-    ['Type (guess)', (t) => (t as Entity).type],
-    ['Mentions', (t) => t.freq],
-    ['First use (%)', (t) => t.spread?.first ?? '']
-  ]
+const VIEW_COLUMNS: Record<TermSet, ViewColumn[]> = {
+  frequency: [wordColumn('Term'), usesColumn('Count'), DENSITY, ['TF-IDF', (t) => num(t.tfidf, 6)], PLACES, FIRST_USE],
+  phrase: [wordColumn('Phrase'), usesColumn('Count'), DENSITY, PLACES, FIRST_USE],
+  related: [wordColumn('Term'), usesColumn('Near keywords'), ['Total uses', (t) => t.total ?? ''], ['Association (x)', (t) => t.lift ?? ''], FIRST_USE],
+  entities: [wordColumn('Name'), ['Type (guess)', (t) => (t as Entity).type], usesColumn('Mentions'), FIRST_USE]
 };
 
 /** One term set's rows, in the order given, with that set's columns. */
@@ -59,8 +44,8 @@ export function termsViewCsv(set: TermSet, terms: Term[]): string {
 export function toCsv(r: Results, cmp: Comparison | null): string {
   const rows = [HEADER];
   for (const k of r.secondary) {
-    const places = PLACEMENT_COLUMNS.filter((c) => k.placements[c.id] === 'exact' || k.placements[c.id] === 'variant').map((c) => PLACE_LABELS[c.id]);
-    rows.push(['Secondary keyword', csvCell(k.term), k.uses, num(k.density, 4), '', '', csvCell(places.join('; ')), ''].join(','));
+    const places = PLACEMENT_COLUMNS.filter((c) => k.placements[c.id] === 'exact' || k.placements[c.id] === 'variant').map((c) => c.id);
+    rows.push(['Secondary keyword', csvCell(k.term), k.uses, num(k.density, 4), '', '', placesCell(places), ''].join(','));
   }
   for (const t of r.highFrequencyKeywords) rows.push(termRow('High-Frequency', t));
   for (const t of r.keyPhrases) rows.push(termRow('Key Phrase', t));

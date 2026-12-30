@@ -103,7 +103,7 @@ Implemented across [`src/core/graph.ts`](src/core/graph.ts) and [`src/ui/graph/`
    - **Layout (`layout.ts`)**: `d3-force` with link distance scaled by inverse strength, many-body charge, collision avoidance, elliptical topic anchors shaped to the canvas aspect ratio, and deterministic golden-angle spiral seeding (`STATIC_TICKS = 300` when `prefers-reduced-motion` is enabled).
    - **Scene (`model.ts`)**: Preserves positions and pins across re-analyses by term `key` so adjusting options doesn't scramble the graph.
    - **Renderer (`renderer.ts`)**: Draws `d3-polygon` convex hulls per topic, curved links, nodes sized by square-root frequency, and screen-space collision-avoiding labels that remain legible at every zoom level.
-   - **Interaction (`GraphView.ts`)**: `d3-zoom` (pinch / `⌘`/`Ctrl`+scroll inline; full gestures when expanded), `d3-drag` node pinning, hover/keyboard neighbourhood highlighting, live term search, topic isolation from the legend, link-strength slider, and PNG export with caption.
+   - **Interaction (`GraphView.ts`)**: `d3-zoom` (pinch / `⌘`/`Ctrl`+scroll inline; full gestures when expanded), `d3-drag` node pinning, hover/keyboard neighbourhood highlighting, live term search, topic isolation from the legend, link-strength slider, and PNG export with caption. Term lookup and arrow-key movement live in `find.ts`, tooltip and screen-reader wording in `describe.ts`, and the legend, counts and text alternative in `side.ts`.
 
 ---
 
@@ -131,7 +131,7 @@ Implemented across [`src/core/graph.ts`](src/core/graph.ts) and [`src/ui/graph/`
 ## Getting Started
 
 ### Prerequisites
-- **Node.js 18+**
+- **Node.js 22.22.2+, 24.15+ or 26+** (required by the test tools, Vitest and jsdom)
 - **npm**
 
 ### Commands
@@ -144,16 +144,19 @@ Implemented across [`src/core/graph.ts`](src/core/graph.ts) and [`src/ui/graph/`
 | `npm run preview` | Preview `dist/` locally with `/api/fetch-page` middleware |
 | `npm start` | Run standalone Node server (`server.mjs`, default port `8765`) |
 | `npm run typecheck` | Run TypeScript type-checking (`tsc --noEmit`) |
-| `npm test` | Run the Vitest suite (`10` test files, `148` tests) |
+| `npm test` | Run the Vitest suite (`10` test files, `152` tests) |
 | `npm run test:watch` | Run Vitest in watch mode |
 
 ### Testing
-The repository includes **10 Vitest test files (148 tests)** covering:
+The repository includes **10 Vitest test files (152 tests)** covering:
 - **Core engine** (`tests/core/`): tokenisation, Porter2 stemming, readability, MATTR, full analysis snapshots, and Louvain graph clustering.
 - **UI & exports** (`tests/ui/`): `jsdom`-based tests for forms, history, tables, D3 graph interactions, and CSV/JSON/Markdown export snapshots.
 - **Proxy security** (`tests/proxy/page-proxy.test.ts`): IP blocking, URL validation, header/charset handling, redirect loops, size caps, and live local-server integration tests.
 - **Utilities** (`tests/shared/pool.test.ts`): concurrency pool behaviour.
 - **Fixtures** (`tests/fixtures/`): `article.html`, `product.html`, `competitor-a.html`, `competitor-b.html`, and `plain.txt`.
+
+### Changing the Look
+Colours, type sizes, spacing and the heading font (`--font-display`) are set in [`src/styles/tokens.css`](src/styles/tokens.css). The design is light only.
 
 ---
 
@@ -166,8 +169,14 @@ The repository includes **10 Vitest test files (148 tests)** covering:
 ```bash
 npm install
 npm run build
-PORT=8765 npm start
+PORT=8765 SITE_URL=https://your-site.example npm start
 ```
+
+| Variable | Description |
+| --- | --- |
+| `PORT` | Port to listen on (default `8765`) |
+| `SITE_URL` | Optional. The tool's public address, which the page fetcher links in its User-Agent so site owners can see what fetched their page. On Netlify the site's URL is used automatically. |
+
 `server.mjs` serves `dist/` and delegates `GET /api/fetch-page` through `netlify/lib/node-adapter.ts` to `netlify/lib/page-proxy.ts`.
 
 ---
@@ -178,7 +187,7 @@ PORT=8765 npm start
 .
 ├── index.html                        # Studio HTML shell, panels, SERP preview & About dialog
 ├── netlify.toml                      # Netlify build, function & header configuration
-├── package.json                      # Dependencies (d3-*, @netlify/functions, vite, vitest) & scripts
+├── package.json                      # Dependencies (d3-*, Host Grotesk, @netlify/functions, vite, vitest) & scripts
 ├── server.mjs                        # Standalone Node server (dist/ + /api/fetch-page)
 ├── tsconfig.json                     # TypeScript configuration
 ├── vite.config.ts                    # Vite build & /api/fetch-page middleware
@@ -196,11 +205,11 @@ PORT=8765 npm start
 │   │   ├── checks/                   # check.ts, content.ts, http.ts, onpage.ts, target.ts
 │   │   ├── extract/                  # html.ts, text.ts
 │   │   ├── text/                     # porter2.ts, readability.ts, tokens.ts
-│   │   └── *.ts                      # analyse, compare, concordance, entities, frequency, graph, intent, placement, scoring, sentences, terms, types, url, util
+│   │   └── *.ts                      # analyse, compare, concordance, entities, frequency, graph, intent, placement, scoring, sentences, spread, terms, types, url, util
 │   ├── shared/                       # format.ts, pool.ts
 │   ├── styles/                       # tokens.css, base.css, layout.css, print.css, components/, features/
 │   └── ui/
-│       ├── graph/                    # GraphView.ts, layout.ts, model.ts, palette.ts, renderer.ts
+│       ├── graph/                    # GraphView.ts, describe.ts, find.ts, layout.ts, model.ts, palette.ts, renderer.ts, side.ts
 │       ├── render/                   # checks.ts, compare.ts, extracted.ts, score.ts, summary.ts, terms.ts
 │       ├── export/                   # csv.ts, json.ts, markdown.ts
 │       └── *.ts                      # controls, dom, fetch, form, history, keywords, labels, layout, menu, prefs, results, run, sections, state, status, table
@@ -210,5 +219,6 @@ PORT=8765 npm start
 ---
 
 ## License & Attributions
+- Headings and controls use [Host Grotesk](https://github.com/Element-Type/HostGrotesk) (SIL Open Font License 1.1), served with the site from `@fontsource-variable/host-grotesk`.
 - Background word-frequency data in `src/wordfreq-en.ts` is derived from Robyn Speer's `wordfreq` corpus (CC BY-SA 4.0, [doi:10.5281/zenodo.7199437](https://doi.org/10.5281/zenodo.7199437)).
 - Repository code is licensed under the MIT License (`LICENSE`).

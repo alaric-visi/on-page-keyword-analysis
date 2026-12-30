@@ -1,6 +1,6 @@
 /** On-page checks: head tags, headings, indexability, images, links, structured data. */
 import type { Block, Check, CheckStatus, HttpInfo, PageData } from '../types';
-import { hostKey, plural, quote, safeUrl } from '../util';
+import { hostKey, plural, quote, robotsDirectives, safeUrl } from '../util';
 import { THRESHOLDS as T, checkMaker } from './check';
 import { httpChecks } from './http';
 
@@ -166,8 +166,7 @@ function indexableCheck(page: PageData, http: HttpInfo | null): Check {
   const head = page.headAvailable;
   if (!head && !http) return notAvailable('indexable', 'Indexable');
   const headerRobots = http && http.headers ? String(http.headers['x-robots-tag'] || '').toLowerCase() : '';
-  const headerNoindex = /\b(noindex|none)\b/.test(headerRobots);
-  const headerNofollow = /\b(nofollow|none)\b/.test(headerRobots);
+  const header = robotsDirectives(headerRobots);
   const metaNoindex = head && page.robots.noindex;
   const metaNofollow = head && page.robots.nofollow;
   const base = {
@@ -176,15 +175,15 @@ function indexableCheck(page: PageData, http: HttpInfo | null): Check {
       ? 'Checks the robots meta tag and the X-Robots-Tag HTTP header.'
       : 'Checks the robots meta tag. The X-Robots-Tag HTTP header is only visible through the site’s own fetch proxy.'
   };
-  if (metaNoindex || headerNoindex) {
-    const where = metaNoindex && headerNoindex ? 'Both the robots meta tag and the X-Robots-Tag header'
+  if (metaNoindex || header.noindex) {
+    const where = metaNoindex && header.noindex ? 'Both the robots meta tag and the X-Robots-Tag header'
       : metaNoindex ? `The robots meta tag (“${page.robots.content}”)` : `The X-Robots-Tag header (“${headerRobots}”)`;
     return check({
       ...base, status: 'poor', value: 'noindex', weight: 5,
       fix: `${where} asks search engines not to index this page. Remove “noindex” if the page should appear in results.`
     });
   }
-  if (metaNofollow || headerNofollow) {
+  if (metaNofollow || header.nofollow) {
     return check({
       ...base, status: 'warning', value: 'nofollow', weight: 3,
       fix: `${metaNofollow ? 'The robots meta tag' : 'The X-Robots-Tag header'} says “nofollow”, so search engines won’t follow this page’s links. Remove it unless that’s intended.`

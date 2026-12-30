@@ -2,17 +2,16 @@
 import { idfOf } from './frequency';
 import { classifySearchIntent } from './intent';
 import type { Sentence } from './sentences';
+import { SpreadCounter } from './spread';
 import { stem } from './text/porter2';
 import { STOP_WORDS, type Token } from './text/tokens';
 import type { Options, Term } from './types';
-import { countInto } from './util';
+import { byCount, countInto, getOrAdd } from './util';
 
 /** Content words must have at least this many characters in the scored (option-independent) metrics. */
 const CANONICAL_MIN_WORD_LENGTH = 2;
 /** Related terms: words within this many content words of a top keyword, in the same sentence. */
 const LATENT_WINDOW = 5;
-/** Slices of the text in a term's spread. */
-export const SPREAD_BINS = 40;
 
 /**
  * Counts terms by key and remembers which surface forms produced each key.
@@ -36,7 +35,7 @@ export class TermCounter {
     this.counts.set(key, c + 1);
     const m = this.surfaces.get(key);
     if (m) {
-      m.set(surface, (m.get(surface) || 0) + 1);
+      countInto(m, surface);
       return;
     }
     const known = this.firstSurface.get(key) ?? key;
@@ -51,18 +50,12 @@ export class TermCounter {
   forms(key: string): string[] {
     const m = this.surfaces.get(key);
     if (!m) return [this.firstSurface.get(key) ?? key];
-    return Array.from(m.entries())
-      .sort((a, b) => b[1] - a[1])
-      .map(([form]) => form);
+    return byCount(m).map(([form]) => form);
   }
 
   /** [key, count] pairs with count >= minCount, most frequent first. */
   ranked(minCount = 1): [string, number][] {
-    const out: [string, number][] = [];
-    this.counts.forEach((n, key) => {
-      if (n >= minCount) out.push([key, n]);
-    });
-    return out.sort((a, b) => b[1] - a[1]);
+    return byCount(Array.from(this.counts).filter(([, n]) => n >= minCount));
   }
 }
 
@@ -161,18 +154,7 @@ export function countTerms(sentences: readonly Sentence[], options: Options): Te
     keyed.push({ toks, keys, content });
   }
 
-  let contentWords = 0;
-  canon.forEach((n) => {
-    contentWords += n;
-  });
-  let repeatedPhrases = 0;
-  if (canonPhrases) {
-    canonPhrases.forEach((n) => {
-      if (n >= 2) repeatedPhrases += 1;
-    });
-  } else {
-    repeatedPhrases = phrases[2].ranked(2).length + phrases[3].ranked(2).length;
-  }
+  const repeated = (counts: Map<string, number>) => Array.from(counts.values()).filter((n) => n >= 2).length;
 
   return {
     sentences: keyed,
@@ -181,8 +163,8 @@ export function countTerms(sentences: readonly Sentence[], options: Options): Te
     avgWordLength: letterTokens ? lettersTotal / letterTokens : 0,
     canon,
     canonSeq,
-    contentWords,
-    repeatedPhrases,
+    contentWords: canonSeq.length,
+    repeatedPhrases: canonPhrases ? repeated(canonPhrases) : repeated(phrases[2].counts) + repeated(phrases[3].counts),
     words,
     phrases
   };
@@ -354,28 +336,14 @@ export function termFinder(termKeys: Iterable<string>): (keys: readonly (string 
 
 /** Where each listed term occurs across the text: binned counts, first use and decile coverage. */
 export function attachSpread(lists: Term[][], sentences: readonly KeyedSentence[], totalWords: number): void {
-  const acc = new Map<string, { bins: number[]; first: number; deciles: Set<number> }>();
-  for (const list of lists) {
-    for (const term of list) {
-      if (!acc.has(term.key)) acc.set(term.key, { bins: new Array(SPREAD_BINS).fill(0), first: -1, deciles: new Set() });
-    }
-  }
-  const find = termFinder(acc.keys());
+  const terms = lists.flat();
+  const spreads = new Map<string, SpreadCounter>();
+  for (const { key } of terms) getOrAdd(spreads, key, () => new SpreadCounter());
+  const find = termFinder(spreads.keys());
   let pos = 0;
   for (const s of sentences) {
-    for (const [key, i] of find(s.keys)) {
-      const a = acc.get(key)!;
-      const at = (pos + i) / totalWords;
-      a.bins[Math.min(SPREAD_BINS - 1, Math.floor(at * SPREAD_BINS))] += 1;
-      a.deciles.add(Math.min(9, Math.floor(at * 10)));
-      if (a.first < 0) a.first = at;
-    }
+    for (const [key, i] of find(s.keys)) spreads.get(key)!.add((pos + i) / totalWords);
     pos += s.keys.length;
   }
-  for (const list of lists) {
-    for (const term of list) {
-      const a = acc.get(term.key)!;
-      term.spread = { bins: a.bins, first: Math.round(Math.max(0, a.first) * 100), coverage: a.deciles.size };
-    }
-  }
+  for (const term of terms) term.spread = spreads.get(term.key)!.result();
 }

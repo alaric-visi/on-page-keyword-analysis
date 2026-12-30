@@ -1,3 +1,4 @@
+import '@fontsource-variable/host-grotesk';
 import './styles/index.css';
 import { byId } from './ui/dom';
 import { initControls, runFromLink } from './ui/controls';

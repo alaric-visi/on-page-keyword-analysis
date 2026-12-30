@@ -180,13 +180,7 @@ function drawNodes(ctx: CanvasRenderingContext2D, scene: Scene, theme: Theme, v:
     ctx.stroke();
     ctx.setLineDash([]);
   };
-  if (v.selected) {
-    ctx.save();
-    ctx.shadowColor = theme.focus;
-    ctx.shadowBlur = 14 * v.dpr;
-    ring(v.selected, 4, 2.5, []);
-    ctx.restore();
-  }
+  if (v.selected) ring(v.selected, 4, 2.5, []);
   if (v.keyboard && v.focus && v.focus !== v.selected) ring(v.focus, 5, 2, [4, 3]);
 }
 

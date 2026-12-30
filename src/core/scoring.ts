@@ -2,7 +2,8 @@
 import { STATUS_POINTS } from './checks/check';
 import type { Check, CheckGroup, CheckStatus, GroupScore, Score } from './types';
 
-const STATUS_ORDER: Record<CheckStatus, number> = { poor: 0, warning: 1, good: 2, info: 3, na: 4 };
+/** Worst first. */
+export const STATUS_ORDER: Record<CheckStatus, number> = { poor: 0, warning: 1, good: 2, info: 3, na: 4 };
 const GROUP_WEIGHTS: Record<CheckGroup, number> = { content: 0.4, onPage: 0.35, target: 0.25 };
 const MAX_RECOMMENDATIONS = 8;
 

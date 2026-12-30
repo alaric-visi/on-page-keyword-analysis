@@ -1,10 +1,10 @@
 /** The keyword views: a sortable table and a cloud. */
 import type { Entity, Spread, Term, TermGraph, TermSet } from '../../core';
 import { capitalise, fmt, plural } from '../../shared/format';
-import { button, el, svgEl } from '../dom';
+import { button, el, listItem, svgEl } from '../dom';
 import { topicCssColour } from '../graph/palette';
 import { INTENT_LABELS, PLACE_LABELS, SET_NOTES } from '../labels';
-import type { SortState } from '../state';
+import { otherNames, type SortState } from '../state';
 import { fillTable, type Column } from '../table';
 
 interface TermColumn {
@@ -84,7 +84,7 @@ function tableColumns(set: TermSet): TermColumn[] {
 export function termMatches(t: Term, filter: string): boolean {
   const q = filter.trim().toLowerCase();
   if (!q) return true;
-  return [t.word, ...(t.forms ?? []), ...((t as Partial<Entity>).also ?? [])].some((s) => s.toLowerCase().includes(q));
+  return [t.word, ...(t.forms ?? []), ...(otherNames(t) ?? [])].some((s) => s.toLowerCase().includes(q));
 }
 
 /** The order rows are shown in: the engine's ranking, or by the chosen column. */
@@ -215,9 +215,7 @@ export function renderCloud(list: HTMLElement, terms: Term[], graph: TermGraph, 
         btn.title = `Topic: ${graph.topics[topic]?.name}`;
       }
       btn.setAttribute('aria-label', `${t.word}, ${plural(t.freq, 'use')}: show in context`);
-      const li = el('li');
-      li.appendChild(btn);
-      return li;
+      return listItem('', btn);
     });
   list.replaceChildren(...items);
 }

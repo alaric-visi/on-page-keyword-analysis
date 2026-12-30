@@ -1,25 +1,33 @@
 /** Keywords card: term sets, the table/cloud/graph views, and the keyword-in-context panel. */
-import { concordance, type Entity, type Term, type TermSet } from '../core';
+import { concordance, type Term, type TermSet } from '../core';
 import { fmt, hostOf, plural } from '../shared/format';
-import { byId, el, appendMarked, pressSegment, button, downloadFile } from './dom';
+import { appendMarked, button, byId, downloadFile, el, listItem, pressSegment } from './dom';
 import { showToast } from './status';
 import { showIntent, form } from './form';
 import { GraphView } from './graph/GraphView';
 import { topicCssColour } from './graph/palette';
-import { SET_NOTES } from './labels';
+import { SET_LABELS, SET_NOTES } from './labels';
 import { markSelectedRow, renderCloud, renderTermTable, termMatches, viewRows } from './render/terms';
 import { termsViewCsv } from './export/csv';
 import { setTextHighlight } from './render/extracted';
-import { state, termsFor, type TermView } from './state';
+import { activeTerms, otherNames, state, termsFor, type TermView } from './state';
 
 const CONTEXT_PREVIEW = 8;
 const CONTEXT_ALL = 200;
 const LINKED_TERMS = 8;
-const SET_LABELS: Record<TermSet, string> = { frequency: 'Keywords', phrase: 'Phrases', related: 'Related terms', entities: 'Entities' };
 
 let graph: GraphView | null = null;
 const table = () => byId<HTMLTableElement>('terms-table');
 const keywordButtons = (attr: 'set' | 'view') => [...document.querySelectorAll<HTMLElement>(`#keywords-card [data-${attr}]`)];
+
+/** The key of the term open in context, when it belongs to the set on screen. */
+const selectedKey = (): string | null => (state.context?.set === state.activeSet ? state.context.key : null);
+
+/** The analysed page as part of a file name: its host, or "text". */
+function sourceSlug(): string {
+  const url = state.source?.url;
+  return url ? hostOf(url).replace(/[^a-z0-9.-]+/gi, '-') : 'text';
+}
 
 /** "12 of 40 terms" while filtering. */
 function renderFilterCount(terms: Term[]): void {
@@ -36,7 +44,7 @@ function renderTable(terms: Term[]): void {
     filter: state.termFilter,
     graph: r.graphs[state.activeSet],
     sort: state.sort[state.activeSet],
-    selectedKey: state.context?.set === state.activeSet ? state.context.key : null,
+    selectedKey: selectedKey(),
     showIntent: showIntent(),
     onPick: (t) => openContext(t),
     onSort: (key, defaultDir) => {
@@ -60,18 +68,18 @@ export function renderTerms(): void {
     ? `Phrases of ${r.options.minPhraseWords}+ words (set by “Min phrase words”). Select one to see it in context.`
     : SET_NOTES[state.activeSet];
 
-  const terms = termsFor(state.activeSet);
+  const terms = activeTerms();
   const termGraph = r.graphs[state.activeSet];
   if (state.activeView === 'table') renderTable(terms);
   else if (state.activeView === 'cloud') renderCloud(byId('term-cloud'), terms, termGraph, (t) => openContext(t));
   graph?.setData(terms, termGraph, state.activeSet, showIntent());
-  graph?.setSelected(state.context?.set === state.activeSet ? state.context.key : null);
+  graph?.setSelected(selectedKey());
 }
 
 /** The terms a term shares most sentences with, strongest first, as links to their own context. */
 function renderLinkedTerms(term: Term): void {
   const r = state.results;
-  const terms = termsFor(state.activeSet);
+  const terms = activeTerms();
   const index = terms.findIndex((t) => t.key === term.key);
   const g = r?.graphs[state.activeSet];
   const links = g && index >= 0 && index < g.nodes
@@ -90,9 +98,7 @@ function renderLinkedTerms(term: Term): void {
       meter.style.setProperty('--strength', String(e.strength));
       meter.setAttribute('aria-hidden', 'true');
       btn.appendChild(meter);
-      const li = el('li');
-      li.appendChild(btn);
-      return li;
+      return listItem('', btn);
     })
   );
 }
@@ -102,11 +108,8 @@ export function openContext(term: Term, all = false): void {
   const { source, results } = state;
   if (!source || !results) return;
   state.context = { set: state.activeSet, key: term.key, all };
-  const result = concordance(source, term.word, {
-    stem: state.activeSet !== 'entities' && results.options.stemWords,
-    also: (term as Partial<Entity>).also,
-    limit: all ? CONTEXT_ALL : CONTEXT_PREVIEW
-  });
+  const match = { stem: state.activeSet !== 'entities' && results.options.stemWords, also: otherNames(term) };
+  const result = concordance(source, term.word, { ...match, limit: all ? CONTEXT_ALL : CONTEXT_PREVIEW });
   byId('context-panel').hidden = false;
   byId('context-title').replaceChildren(
     `“${term.word}” in context`,
@@ -124,7 +127,7 @@ export function openContext(term: Term, all = false): void {
   renderLinkedTerms(term);
   markSelectedRow(table(), term.key);
   graph?.setSelected(term.key);
-  setTextHighlight({ term: term.word, stem: state.activeSet !== 'entities' && results.options.stemWords, also: (term as Partial<Entity>).also });
+  setTextHighlight({ term: term.word, ...match });
 }
 
 export function closeContext(): void {
@@ -158,21 +161,19 @@ export function clearTermFilter(): void {
 
 /** Download the table as shown: this term set, filtered and sorted. */
 function exportView(): void {
-  const terms = termsFor(state.activeSet);
+  const terms = activeTerms();
   const rows = viewRows(terms, state.activeSet, state.sort[state.activeSet], state.termFilter).map(({ t }) => t);
   if (!rows.length) {
     showToast('No rows to download', 'error');
     return;
   }
-  const url = state.source?.url;
-  const where = url ? hostOf(url).replace(/[^a-z0-9.-]+/gi, '-') : 'text';
-  downloadFile(`keywords-${where}-${state.activeSet}.csv`, termsViewCsv(state.activeSet, rows), 'text/csv;charset=utf-8');
+  downloadFile(`keywords-${sourceSlug()}-${state.activeSet}.csv`, termsViewCsv(state.activeSet, rows), 'text/csv;charset=utf-8');
   showToast(`Downloaded ${plural(rows.length, 'row')}`, 'success');
 }
 
 /** Printing shows the table whichever view is on screen. */
 export function prepareTableForPrint(): void {
-  if (state.activeView !== 'table') renderTable(termsFor(state.activeSet));
+  if (state.activeView !== 'table') renderTable(activeTerms());
 }
 
 /** Printing shows a picture of the graph and its topics, term by term. */
@@ -185,18 +186,16 @@ export function prepareGraphForPrint(): void {
     return;
   }
   block.hidden = false;
-  const terms = termsFor(state.activeSet);
+  const terms = activeTerms();
   byId('print-graph-title').textContent = `Topics in the ${SET_LABELS[state.activeSet].toLowerCase()} graph`;
   const image = byId<HTMLImageElement>('print-graph-image');
   const src = graph?.snapshot();
   image.hidden = !src;
   if (src) image.src = src;
   const topics = g.topics.map((t, i) => {
-    const li = el('li', 'print-topic');
     const swatch = el('span', 'cluster-dot');
     swatch.style.setProperty('--topic', topicCssColour(i));
-    li.append(swatch, el('strong', '', t.name), `: ${t.members.map((m) => terms[m]?.word).filter(Boolean).join(', ')}`);
-    return li;
+    return listItem('print-topic', swatch, el('strong', '', t.name), `: ${t.members.map((m) => terms[m]?.word).filter(Boolean).join(', ')}`);
   });
   if (!topics.length) topics.push(el('li', 'print-topic', 'No topics: too few terms share sentences.'));
   byId('print-topics').replaceChildren(...topics);
@@ -223,14 +222,10 @@ function selectView(view: TermView): void {
 export function initKeywords(): void {
   graph = new GraphView(byId('view-graph'), {
     onSelect: (index) => {
-      const term = termsFor(state.activeSet)[index];
+      const term = activeTerms()[index];
       if (term) openContext(term);
     },
-    fileName: () => {
-      const url = state.source?.url;
-      const where = url ? hostOf(url).replace(/[^a-z0-9.-]+/gi, '-') : 'text';
-      return `keyword-graph-${where}-${state.activeSet}`;
-    },
+    fileName: () => `keyword-graph-${sourceSlug()}-${state.activeSet}`,
     caption: () => {
       const s = state.source;
       const page = s?.url ? hostOf(s.url) : s?.label ?? '';
@@ -250,7 +245,7 @@ export function initKeywords(): void {
   const filter = byId<HTMLInputElement>('terms-filter');
   filter.addEventListener('input', () => {
     state.termFilter = filter.value;
-    if (state.results) renderTable(termsFor(state.activeSet));
+    if (state.results) renderTable(activeTerms());
   });
   byId('btn-export-view').addEventListener('click', exportView);
 }

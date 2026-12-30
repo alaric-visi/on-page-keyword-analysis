@@ -13,8 +13,10 @@
 
   .stats-list dd {
     margin-top: 2px;
-    font-size: 15px;
-    font-weight: 600;
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
   }
 
@@ -31,12 +33,13 @@
     font-family: var(--font-mono);
     font-size: var(--fs-base);
     font-weight: 400;
+    letter-spacing: 0;
     overflow-wrap: anywhere;
   }
 
   .extracted-details > summary {
     font-size: var(--fs-md);
-    font-weight: 600;
+    font-weight: 500;
   }
 
   .extracted-summary {
@@ -51,7 +54,6 @@
     margin-top: 14px;
     padding: var(--space-4) 18px;
     overflow-y: auto;
-    border: 1px solid var(--border-light);
     border-radius: var(--radius-md);
     background: var(--surface-inset);
     font-size: var(--fs-md);
@@ -127,8 +129,8 @@
   .extracted-body mark {
     padding: 0 2px;
     border-radius: 2px;
-    background: rgba(250, 204, 21, 0.22);
-    color: #fde68a;
+    background: var(--mark);
+    color: var(--text);
   }
 
   .extracted-body .is-flashed {

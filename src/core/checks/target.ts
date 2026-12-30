@@ -1,10 +1,10 @@
 /** Target keyword: where and how often it's used, and whether its intent matches the page. */
-import { classifySearchIntent } from '../intent';
+import { classifySearchIntent, type KeywordIntent } from '../intent';
 import { type Fields, matchPlaces, seqAt, termMatcher, type TermMatcher } from '../placement';
 import type { Sentence } from '../sentences';
 import { stem } from '../text/porter2';
 import type { Check, Intent, KeywordUse, PageIntent, PlacementId, TargetResult } from '../types';
-import { countInto, pct1, plural, quote } from '../util';
+import { byCount, countInto, pct1, plural, quote } from '../util';
 import { checkMaker, stuffingStatus } from './check';
 
 const INTENT_EXPECTATION: Record<Intent, string> = {
@@ -57,45 +57,43 @@ function countUses(m: TermMatcher, sentences: readonly Sentence[]): { exact: num
   return { exact, variant, forms };
 }
 
-/** A secondary keyword: its uses and placements, without checks or a score. */
-export function keywordUse(term: string, ctx: Pick<TargetContext, 'sentences' | 'totalWords' | 'fields'>): KeywordUse | null {
-  const m = termMatcher(term);
-  if (!m) return null;
-  const { exact, variant } = countUses(m, ctx.sentences);
-  const uses = exact + variant;
-  return { term, uses, exact, variant, density: (uses / ctx.totalWords) * 100, placements: matchPlaces(m, ctx.fields) };
-}
+type UseContext = Pick<TargetContext, 'sentences' | 'totalWords' | 'fields'>;
 
-export function analyseTarget(target: string, ctx: TargetContext): TargetResult | null {
-  const m = termMatcher(target);
-  if (!m) return null;
-
+/** A term's uses and placements, and the variant forms found. */
+function measure(term: string, m: TermMatcher, ctx: UseContext): { use: KeywordUse; forms: Map<string, number> } {
   const { exact, variant, forms } = countUses(m, ctx.sentences);
   const uses = exact + variant;
-  const density = (uses / ctx.totalWords) * 100;
-  const placements = matchPlaces(m, ctx.fields);
-  const intentInfo = classifySearchIntent(target);
+  return { use: { term, uses, exact, variant, density: (uses / ctx.totalWords) * 100, placements: matchPlaces(m, ctx.fields) }, forms };
+}
 
-  const q = quote(target, 50);
-  const f = ctx.fields;
-  const pageLacks: Partial<Record<PlacementId, boolean>> = { title: f.title === '', meta: f.meta === '', h1: f.h1 === '' };
+/** A secondary keyword: its uses and placements, without checks or a score. */
+export function keywordUse(term: string, ctx: UseContext): KeywordUse | null {
+  const m = termMatcher(term);
+  return m && measure(term, m, ctx).use;
+}
+
+/** One check per place the keyword could appear. `q` is the keyword, quoted. */
+function placementChecks(q: string, placements: KeywordUse['placements'], f: Fields): Check[] {
   const place = (id: PlacementId, label: string, weight: number, o: PlaceSpec): Check => {
+    const base = { id, label, weight, detail: o.detail };
     const r = placements[id];
-    if (r === 'na') return check({ id, label, status: 'na', value: 'Not available', detail: o.na });
-    if (pageLacks[id]) {
-      return check({ id, label, status: 'info', value: 'Page has none', detail: `${o.detail} The page doesn’t have one yet; see the on-page checks.` });
+    if (r === 'na') return check({ ...base, status: 'na', value: 'Not available', detail: o.na });
+    // An empty title, description or H1: the page lacks one, which the on-page checks cover
+    if (f[id] === '' && (id === 'title' || id === 'meta' || id === 'h1')) {
+      return check({ ...base, status: 'info', value: 'Page has none', detail: `${o.detail} The page doesn’t have one yet; see the on-page checks.` });
     }
-    if (r === 'exact' || r === 'variant') return check({ id, label, status: 'good', value: r === 'exact' ? 'Exact match' : 'Variant', detail: o.detail, weight });
+    if (r === 'exact') return check({ ...base, status: 'good', value: 'Exact match' });
+    if (r === 'variant') return check({ ...base, status: 'good', value: 'Variant' });
     if (r === 'partial') {
       return check({
-        id, label, status: 'warning', value: 'Words present, not as a phrase', detail: o.detail, weight,
+        ...base, status: 'warning', value: 'Words present, not as a phrase',
         fix: `The ${label.toLowerCase()} contains the words of ${q} but not the phrase. Consider using it as written.`
       });
     }
-    return check({ id, label, status: o.noneStatus || 'poor', value: 'Missing', detail: o.detail, fix: o.noneFix, weight });
+    return check({ ...base, status: o.noneStatus || 'poor', value: 'Missing', fix: o.noneFix });
   };
 
-  const checks: Check[] = [
+  return [
     place('title', 'Title', 4, {
       detail: 'The title tag is the strongest on-page signal of what a page is about.',
       na: 'No title is available for this source.',
@@ -137,61 +135,64 @@ export function analyseTarget(target: string, ctx: TargetContext): TargetResult 
       noneFix: `No image alt text mentions ${q}. Where an image genuinely shows it, say so in the alt text.`
     })
   ];
+}
 
-  const usesBase = { id: 'body', label: 'Use in content', weight: 3, detail: 'Exact and variant uses (e.g. singular or plural forms) in the main content.' };
-  if (uses >= 2) {
-    checks.push(check({ ...usesBase, status: 'good', value: plural(uses, 'use') }));
-  } else if (uses === 1) {
-    checks.push(check({
-      ...usesBase, status: 'warning', value: '1 use',
+function bodyCheck(q: string, uses: number): Check {
+  const base = { id: 'body', label: 'Use in content', weight: 3, detail: 'Exact and variant uses (e.g. singular or plural forms) in the main content.' };
+  if (uses >= 2) return check({ ...base, status: 'good', value: plural(uses, 'use') });
+  if (uses === 1) {
+    return check({
+      ...base, status: 'warning', value: '1 use',
       fix: `${q} appears only once in the content. Use it and natural variants where relevant so the topic is clear.`
-    }));
-  } else {
-    checks.push(check({
-      ...usesBase, status: 'poor', value: 'Not used',
-      fix: `${q} doesn’t appear in the main content. If this is the page’s topic, use it where it fits naturally.`
-    }));
+    });
   }
+  return check({
+    ...base, status: 'poor', value: 'Not used',
+    fix: `${q} doesn’t appear in the main content. If this is the page’s topic, use it where it fits naturally.`
+  });
+}
 
-  const sameAsTopWord = m.exact.length === 1 && m.exact[0] === ctx.topWord;
-  if (uses && !sameAsTopWord) {
-    checks.push(check({
-      id: 'density', label: 'Keyword repetition', status: stuffingStatus(density), value: pct1(density), weight: 2,
-      detail: 'Share of all words taken by the keyword. Not a ranking factor; this only flags unusually heavy repetition.',
-      fix: `${q} makes up ${pct1(density)} of all words, which is unusually high. Vary the wording where it reads naturally.`
-    }));
-  } else {
-    checks.push(check({
-      id: 'density', label: 'Keyword repetition',
-      status: sameAsTopWord ? 'info' : 'na',
-      value: sameAsTopWord ? pct1(density) : '—',
-      detail: sameAsTopWord ? 'This is also the page’s most repeated word; see Keyword repetition in the content checks.' : 'Share of all words taken by the keyword.'
-    }));
+function densityCheck(q: string, { uses, density }: KeywordUse, isTopWord: boolean): Check {
+  const base = { id: 'density', label: 'Keyword repetition', weight: 2 };
+  // The content checks already score the page's most repeated word
+  if (isTopWord) {
+    return check({ ...base, status: 'info', value: pct1(density), detail: 'This is also the page’s most repeated word; see Keyword repetition in the content checks.' });
   }
+  if (!uses) return check({ ...base, status: 'na', value: '—', detail: 'Share of all words taken by the keyword.' });
+  return check({
+    ...base, status: stuffingStatus(density), value: pct1(density),
+    detail: 'Share of all words taken by the keyword. Not a ranking factor; this only flags unusually heavy repetition.',
+    fix: `${q} makes up ${pct1(density)} of all words, which is unusually high. Vary the wording where it reads naturally.`
+  });
+}
 
-  const intentBase = { id: 'intent', label: 'Search intent match', weight: 1, detail: 'Compares the kind of search the keyword suggests with what the page offers.' };
-  const pageIntent = ctx.pageIntent;
-  if (!intentInfo.signals.length || pageIntent.intent === 'unclear') {
-    checks.push(check({ ...intentBase, status: 'info', value: 'No clear signal in the keyword' }));
-  } else if (intentInfo.intent === pageIntent.intent) {
-    checks.push(check({ ...intentBase, status: 'good', value: `Both ${intentInfo.intent}` }));
-  } else {
-    checks.push(check({
-      ...intentBase, status: 'warning', value: `${intentInfo.intent} keyword, ${pageIntent.intent} page`,
-      fix: `${q} suggests a ${intentInfo.intent} search (“${intentInfo.signals[0]}”), but the page reads as ${pageIntent.intent}. People searching for it probably expect ${INTENT_EXPECTATION[intentInfo.intent]}.`
-    }));
-  }
+function intentCheck(q: string, keyword: KeywordIntent, page: PageIntent): Check {
+  const base = { id: 'intent', label: 'Search intent match', weight: 1, detail: 'Compares the kind of search the keyword suggests with what the page offers.' };
+  if (!keyword.signals.length || page.intent === 'unclear') return check({ ...base, status: 'info', value: 'No clear signal in the keyword' });
+  if (keyword.intent === page.intent) return check({ ...base, status: 'good', value: `Both ${keyword.intent}` });
+  return check({
+    ...base, status: 'warning', value: `${keyword.intent} keyword, ${page.intent} page`,
+    fix: `${q} suggests a ${keyword.intent} search (“${keyword.signals[0]}”), but the page reads as ${page.intent}. People searching for it probably expect ${INTENT_EXPECTATION[keyword.intent]}.`
+  });
+}
 
+export function analyseTarget(target: string, ctx: TargetContext): TargetResult | null {
+  const m = termMatcher(target);
+  if (!m) return null;
+  const { use, forms } = measure(target, m, ctx);
+  const intent = classifySearchIntent(target);
+  const q = quote(target, 50);
+  const isTopWord = m.exact.length === 1 && m.exact[0] === ctx.topWord;
   return {
-    term: target,
-    uses,
-    exact,
-    variant,
-    variants: Array.from(forms.entries()).sort((a, b) => b[1] - a[1]).map(([form]) => form),
-    density,
-    intent: intentInfo.signals.length ? intentInfo.intent : null,
-    intentSignals: intentInfo.signals,
-    placements,
-    checks
+    ...use,
+    variants: byCount(forms).map(([form]) => form),
+    intent: intent.signals.length ? intent.intent : null,
+    intentSignals: intent.signals,
+    checks: [
+      ...placementChecks(q, use.placements, ctx.fields),
+      bodyCheck(q, use.uses),
+      densityCheck(q, use, isTopWord),
+      intentCheck(q, intent, ctx.pageIntent)
+    ]
   };
 }

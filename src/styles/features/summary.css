@@ -1,9 +1,14 @@
-/* Summary card: page identity, score gauge, group scores, quick facts and what to fix first. */
+/* Summary: laid straight on the stage like a page header. Page identity, score gauge, group scores, quick facts and what to fix first. */
 @layer features {
   .summary-card {
     display: flex;
     flex-direction: column;
-    gap: var(--space-5);
+    gap: var(--space-4);
+    margin-bottom: var(--space-10);
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
     container-type: inline-size;
   }
 
@@ -11,29 +16,28 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: var(--space-6);
+    gap: var(--space-8);
+    padding-bottom: var(--space-4);
   }
 
   .summary-id {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-2);
     min-width: 0;
   }
 
   .summary-eyebrow {
-    color: var(--text-dim);
-    font-size: var(--fs-xs);
-    font-weight: 600;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
+    color: var(--text-muted);
+    font-size: var(--fs-base);
   }
 
   .summary-title {
+    font-family: var(--font-display);
     font-size: var(--fs-2xl);
-    font-weight: 700;
-    letter-spacing: -0.015em;
-    line-height: 1.25;
+    font-weight: 500;
+    letter-spacing: -0.035em;
+    line-height: 1.12;
     overflow-wrap: anywhere;
   }
 
@@ -68,14 +72,14 @@
   .score-change.down strong { color: var(--poor); }
 
   .summary-link {
-    color: var(--accent-text);
+    color: var(--text-muted);
   }
 
   /* --- Score gauge ------------------------------------------------------------------------ */
   .score-gauge {
     position: relative;
-    width: 124px;
-    height: 124px;
+    width: 136px;
+    height: 136px;
     color: var(--text-muted);
   }
 
@@ -88,7 +92,7 @@
   .gauge-track,
   .gauge-value {
     fill: none;
-    stroke-width: 9;
+    stroke-width: 7;
   }
 
   .gauge-track {
@@ -117,10 +121,11 @@
 
   .gauge-num {
     color: var(--text);
-    font-size: 36px;
-    font-weight: 750;
+    font-family: var(--font-display);
+    font-size: 44px;
+    font-weight: 500;
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.04em;
     line-height: 1;
   }
 
@@ -134,7 +139,7 @@
   .score-groups {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
+    gap: var(--space-3);
   }
 
   .group-tile {
@@ -142,19 +147,18 @@
     grid-template-areas: "label value" "bar bar";
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: baseline;
-    gap: 10px var(--space-2);
-    padding: 12px 14px;
-    border: 1px solid var(--border-light);
+    gap: 14px var(--space-2);
+    padding: 18px var(--space-5);
     border-radius: var(--radius-md);
-    background: var(--surface-inset);
+    background: var(--surface-2);
+    box-shadow: var(--shadow-md);
     color: var(--text);
     text-decoration: none;
-    transition: border-color var(--dur-fast) ease, background var(--dur-fast) ease;
+    transition: box-shadow var(--dur) ease;
   }
 
   a.group-tile:hover {
-    border-color: var(--border-strong);
-    background: var(--fill-1);
+    box-shadow: var(--shadow-lg);
   }
 
   .group-tile-label {
@@ -166,23 +170,26 @@
 
   .group-tile-value {
     grid-area: value;
-    font-size: var(--fs-xl);
-    font-weight: 700;
+    font-family: var(--font-display);
+    font-size: 30px;
+    font-weight: 500;
+    letter-spacing: -0.035em;
     font-variant-numeric: tabular-nums;
     line-height: 1;
   }
 
   .group-tile-value small {
-    margin-left: 1px;
+    margin-left: 2px;
     color: var(--text-dim);
     font-size: var(--fs-sm);
-    font-weight: 500;
+    font-weight: 400;
+    letter-spacing: 0;
   }
 
   .group-tile-bar {
     grid-area: bar;
-    height: 6px;
-    border-radius: 3px;
+    height: 4px;
+    border-radius: 2px;
     background: var(--fill-2);
     overflow: hidden;
   }
@@ -204,9 +211,10 @@
     grid-template-areas: "label" "hint";
     grid-template-columns: 1fr;
     gap: 4px;
-    border-style: dashed;
-    border-color: var(--border-strong);
+    align-content: center;
+    border: 1px dashed var(--border-strong);
     background: none;
+    box-shadow: none;
   }
 
   .group-tile-hint {
@@ -221,14 +229,14 @@
     grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
     gap: 1px;
     overflow: hidden;
-    border: 1px solid var(--border-light);
     border-radius: var(--radius-md);
     background: var(--border-light);
+    box-shadow: var(--shadow-md);
   }
 
   .fact {
     min-width: 0;
-    padding: 10px 14px;
+    padding: 14px var(--space-5);
     background: var(--surface-2);
   }
 
@@ -239,8 +247,10 @@
 
   .fact dd {
     margin-top: 2px;
-    font-size: 17px;
-    font-weight: 600;
+    font-family: var(--font-display);
+    font-size: 19px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
   }
 
@@ -249,6 +259,7 @@
     color: var(--text-muted);
     font-size: var(--fs-sm);
     font-weight: 400;
+    letter-spacing: 0;
   }
 
   .page-intent-evidence,
@@ -261,54 +272,51 @@
   .fix-list {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
-    padding-top: var(--space-5);
-    border-top: 1px solid var(--border-light);
+    gap: var(--space-5);
+    padding-top: var(--space-6);
   }
 
   .fix-title {
-    font-size: var(--fs-lg);
-    font-weight: 650;
+    font-family: var(--font-display);
+    font-size: var(--fs-xl);
+    font-weight: 500;
+    letter-spacing: -0.03em;
   }
 
   .fix-cards {
     list-style: none;
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    border-bottom: 1px solid var(--border);
     counter-reset: fix;
   }
 
   .fix-card {
-    --sev: var(--border-strong);
     counter-increment: fix;
     display: grid;
-    grid-template-columns: 24px minmax(0, 1fr) auto;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
     align-items: center;
-    gap: 4px 14px;
-    padding: 12px 14px;
-    border: 1px solid var(--border-light);
-    border-left: 3px solid var(--sev);
-    border-radius: var(--radius-md);
-    background: var(--surface-inset);
+    gap: 6px var(--space-4);
+    padding: var(--space-4) 0;
+    border-top: 1px solid var(--border);
   }
 
-  .fix-card.poor { --sev: var(--poor); }
-  .fix-card.warning { --sev: var(--warn); }
+  /* The first fix leads the list */
+  .fix-card:first-child {
+    border-top-color: var(--accent);
+  }
+
+  .fix-card:first-child::before {
+    color: var(--accent-text);
+  }
 
   .fix-card::before {
-    content: counter(fix);
+    content: counter(fix, decimal-leading-zero);
     grid-row: span 2;
     align-self: start;
-    display: grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    background: var(--fill-2);
     color: var(--text-muted);
-    font-size: var(--fs-sm);
-    font-weight: 600;
+    font-family: var(--font-display);
+    font-size: 16px;
     font-variant-numeric: tabular-nums;
   }
 
@@ -332,18 +340,18 @@
     grid-row: 1 / span 2;
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 4px 8px;
-    border-radius: var(--radius-sm);
-    color: var(--accent-text);
-    font-size: var(--fs-sm);
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: var(--radius-full);
+    color: var(--text);
+    font-size: var(--fs-base);
     font-weight: 500;
     text-decoration: none;
     white-space: nowrap;
   }
 
   .fix-jump:hover {
-    background: var(--accent-soft);
+    background: var(--fill-2);
   }
 
   /* A check jumped to from "What to fix first" flashes once */
@@ -365,7 +373,7 @@
     }
 
     .summary-title {
-      font-size: var(--fs-xl);
+      font-size: 26px;
     }
 
     .score-gauge {
@@ -374,7 +382,7 @@
     }
 
     .gauge-num {
-      font-size: 26px;
+      font-size: 30px;
     }
 
     .gauge-label {
@@ -390,7 +398,7 @@
       grid-template-areas: "label bar value";
       grid-template-columns: 7.5em minmax(0, 1fr) 3.4em;
       align-items: center;
-      padding: 10px 12px;
+      padding: 12px var(--space-4);
     }
 
     .group-tile-value {
@@ -412,14 +420,15 @@
     }
 
     .fix-card {
-      grid-template-columns: 24px minmax(0, 1fr);
+      grid-template-columns: 32px minmax(0, 1fr);
+      gap: 6px var(--space-2);
     }
 
     .fix-jump {
       grid-column: 2;
       grid-row: auto;
       justify-self: start;
-      margin-left: -8px;
+      margin-left: -12px;
     }
   }
 }

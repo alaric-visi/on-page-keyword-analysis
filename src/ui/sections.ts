@@ -1,6 +1,6 @@
 /** The results section nav: a link to each card shown, the current one marked as the results scroll,
  *  and jumps that scroll smoothly (unless motion is reduced) and move keyboard focus with them. */
-import { byId } from './dom';
+import { byId, prefersReducedMotion } from './dom';
 
 /** How far below the nav a section's top can be and still count as the one being read. */
 const SPY_SLACK = 24;
@@ -8,7 +8,6 @@ const SPY_SLACK = 24;
 const nav = () => byId('section-nav');
 const links = () => [...nav().querySelectorAll<HTMLAnchorElement>('a[href^="#"]')];
 const targetOf = (a: HTMLAnchorElement) => document.getElementById(a.hash.slice(1));
-const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** The element the results scroll in: the results panel, or the page when the panels stack. */
 function scroller(): Element {
@@ -18,7 +17,7 @@ function scroller(): Element {
 
 /** Scroll to an element and move focus to it (or to `focusOn`). `flash` centres it and highlights it briefly. */
 export function jumpTo(target: HTMLElement, focusOn: HTMLElement = target, flash = false): void {
-  target.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: flash ? 'center' : 'start' });
+  target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: flash ? 'center' : 'start' });
   if (!focusOn.hasAttribute('tabindex')) focusOn.tabIndex = -1;
   focusOn.focus({ preventScroll: true });
   if (!flash) return;

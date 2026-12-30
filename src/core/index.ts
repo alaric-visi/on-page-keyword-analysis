@@ -11,7 +11,9 @@ export { blocksFromPlainText, looksLikeHTML, sourceFromText } from './extract/te
 export { GRAPH_NODES, louvain } from './graph';
 export { classifyPageIntent, classifySearchIntent } from './intent';
 export { PLACEMENT_COLUMNS } from './placement';
-export { SPREAD_BINS } from './terms';
+export { STATUS_ORDER } from './scoring';
+export { isProse } from './sentences';
+export { SPREAD_BINS } from './spread';
 export { porter2 } from './text/porter2';
 export { LONG_SENTENCE_WORDS, countSyllables, movingTTR } from './text/readability';
 export { splitSentences, wordsOf } from './text/tokens';

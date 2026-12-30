@@ -23,13 +23,13 @@ export interface Theme {
 
 export function readTheme(fontSource: Element): Theme {
   return {
-    topics: [1, 2, 3].map((i) => cssVar(`--topic-${i}`, ['#338ced', '#e76624', '#00a888'][i - 1])),
-    neutral: cssVar('--topic-other', '#8794a8'),
-    surface: cssVar('--graph-surface', '#0d1017'),
-    text: cssVar('--text', '#e6ebf2'),
-    muted: cssVar('--text-muted', '#9aa6b8'),
-    link: '#94a3b8',
-    focus: '#7dd3fc',
+    topics: [1, 2, 3].map((i) => cssVar(`--topic-${i}`, ['#2f5fa8', '#ea6a2c', '#159a80'][i - 1])),
+    neutral: cssVar('--topic-other', '#85817a'),
+    surface: cssVar('--graph-surface', '#ffffff'),
+    text: cssVar('--text', '#21201e'),
+    muted: cssVar('--text-muted', '#55534f'),
+    link: cssVar('--graph-link', '#8f8b84'),
+    focus: cssVar('--focus', '#21201e'),
     font: getComputedStyle(fontSource).fontFamily || 'sans-serif'
   };
 }

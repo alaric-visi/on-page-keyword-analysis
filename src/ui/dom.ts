@@ -33,6 +33,13 @@ export function button(className: string, text: string, onClick: () => void): HT
   return b;
 }
 
+/** A list item holding some content. */
+export function listItem(className: string, ...content: (string | Node)[]): HTMLLIElement {
+  const li = el('li', className);
+  li.append(...content);
+  return li;
+}
+
 /** A link that opens in a new tab. */
 export function externalLink(className: string, href: string, text: string): HTMLAnchorElement {
   const a = el('a', className, text);

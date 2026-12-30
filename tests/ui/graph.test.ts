@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { zoomIdentity } from 'd3-zoom';
 import type { Term, TermGraph } from '../../src/core';
+import { bestMatch, matchingNodes, neighbourIn } from '../../src/ui/graph/find';
 import { createLayout, STATIC_TICKS } from '../../src/ui/graph/layout';
 import { buildScene } from '../../src/ui/graph/model';
 import { emphasis, nodeAt, type ViewState } from '../../src/ui/graph/renderer';
@@ -130,5 +131,34 @@ describe('nodeAt', () => {
     expect(nodeAt(scene, cache.x, cache.y, 1)).toBe(cache);
     expect(nodeAt(scene, cache.x + cache.r + 1, cache.y, 1)).toBe(cache);
     expect(nodeAt(scene, 10_000, 10_000, 1)).toBeNull();
+  });
+});
+
+describe('finding terms', () => {
+  const { nodes } = buildScene(terms, graph, (w) => w.length * 7, null);
+  const node = (word: string) => nodes.find((n) => n.word === word)!;
+
+  it('matches part of a word, ignoring case and surrounding spaces', () => {
+    expect([...matchingNodes(nodes, ' HE ')!].map((n) => n.word)).toEqual(['cache', 'header']);
+    expect(matchingNodes(nodes, '  ')).toBeNull();
+  });
+
+  it('prefers a whole word, then a prefix, then a part', () => {
+    expect(bestMatch(nodes, 'http')?.word).toBe('http');
+    expect(bestMatch(nodes, 'he')?.word).toBe('header');
+    expect(bestMatch(nodes, 'spon')?.word).toBe('response');
+    expect(bestMatch(nodes, 'zzz')).toBeNull();
+    expect(bestMatch(nodes, '')).toBeNull();
+  });
+
+  it('moves to the nearest term in each direction', () => {
+    const at = (word: string, x: number, y: number) => ({ ...node(word), x, y });
+    const [mid, right, far, down, left, up] = [at('cache', 0, 0), at('server', 50, 5), at('response', 200, 0), at('http', 0, 60), at('header', -40, 0), at('alone', 5, -30)];
+    const all = [mid, right, far, down, left, up];
+    expect(neighbourIn(all, mid, 'ArrowRight', zoomIdentity)).toBe(right);
+    expect(neighbourIn(all, mid, 'ArrowLeft', zoomIdentity)).toBe(left);
+    expect(neighbourIn(all, mid, 'ArrowDown', zoomIdentity)).toBe(down);
+    expect(neighbourIn(all, mid, 'ArrowUp', zoomIdentity)).toBe(up);
+    expect(neighbourIn(all, far, 'ArrowRight', zoomIdentity)).toBeNull();
   });
 });

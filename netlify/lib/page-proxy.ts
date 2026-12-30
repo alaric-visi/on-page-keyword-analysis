@@ -258,6 +258,21 @@ interface RawResponse {
     truncated: boolean;
 }
 
+/** The response body, decompressed as it arrives. */
+function decodedStream(res: http.IncomingMessage): Readable {
+    switch (String(res.headers['content-encoding'] ?? '').toLowerCase()) {
+        case 'gzip':
+        case 'x-gzip':
+            return res.pipe(zlib.createGunzip());
+        case 'br':
+            return res.pipe(zlib.createBrotliDecompress());
+        case 'deflate':
+            return res.pipe(zlib.createInflate());
+        default:
+            return res;
+    }
+}
+
 function requestOnce(url: URL, options: Required<FetchPageOptions>, signal: AbortSignal): Promise<RawResponse> {
     return new Promise((resolve, reject) => {
         const started = Date.now();
@@ -295,12 +310,7 @@ function requestOnce(url: URL, options: Required<FetchPageOptions>, signal: Abor
                 return reject(new ProxyError('unsupported_content', `The URL returned ${contentType.split(';')[0]}, not a web page.`, 415));
             }
 
-            let stream: Readable = res;
-            const encoding = String(res.headers['content-encoding'] ?? '').toLowerCase();
-            if (encoding === 'gzip' || encoding === 'x-gzip') stream = res.pipe(zlib.createGunzip());
-            else if (encoding === 'br') stream = res.pipe(zlib.createBrotliDecompress());
-            else if (encoding === 'deflate') stream = res.pipe(zlib.createInflate());
-
+            const stream = decodedStream(res);
             const chunks: Buffer[] = [];
             let size = 0;
             let truncated = false;
@@ -353,6 +363,20 @@ export function decodeBody(body: Buffer, contentType: string): { text: string; c
     return { text: decoder.decode(body), charset: (charset ?? 'utf-8').toLowerCase() };
 }
 
+/** A failed request as a ProxyError that says why in plain words. */
+function requestError(error: unknown, timedOut: boolean, timeoutMs: number): ProxyError {
+    if (error instanceof ProxyError) return error;
+    if (timedOut) return new ProxyError('timeout', `The site didn't respond within ${Math.round(timeoutMs / 1000)} seconds.`, 504);
+    const code = (error as NodeJS.ErrnoException).code;
+    const reason =
+        code === 'ENOTFOUND' ? "the domain doesn't exist"
+        : code === 'ECONNREFUSED' ? 'the connection was refused'
+        : code === 'ECONNRESET' ? 'the connection was reset'
+        : code?.startsWith('ERR_TLS') || code?.includes('CERT') ? 'its TLS certificate is invalid'
+        : (error as Error).message;
+    return new ProxyError('upstream_error', `Couldn't reach the site: ${reason}.`, 502);
+}
+
 export async function fetchPage(rawUrl: string, opts: FetchPageOptions = {}): Promise<ProxyPage> {
     const options: Required<FetchPageOptions> = {
         siteUrl: opts.siteUrl ?? '',
@@ -370,23 +394,9 @@ export async function fetchPage(rawUrl: string, opts: FetchPageOptions = {}): Pr
     try {
         let url = validateTarget(rawUrl, options);
         for (;;) {
-            let res: RawResponse;
-            try {
-                res = await requestOnce(url, options, controller.signal);
-            } catch (error) {
-                if (error instanceof ProxyError) throw error;
-                if (controller.signal.aborted) {
-                    throw new ProxyError('timeout', `The site didn't respond within ${Math.round(options.timeoutMs / 1000)} seconds.`, 504);
-                }
-                const code = (error as NodeJS.ErrnoException).code;
-                const reason =
-                    code === 'ENOTFOUND' ? "the domain doesn't exist"
-                    : code === 'ECONNREFUSED' ? 'the connection was refused'
-                    : code === 'ECONNRESET' ? 'the connection was reset'
-                    : code?.startsWith('ERR_TLS') || code?.includes('CERT') ? 'its TLS certificate is invalid'
-                    : (error as Error).message;
-                throw new ProxyError('upstream_error', `Couldn't reach the site: ${reason}.`, 502);
-            }
+            const res = await requestOnce(url, options, controller.signal).catch((error: unknown) => {
+                throw requestError(error, controller.signal.aborted, options.timeoutMs);
+            });
 
             if (REDIRECT_STATUSES.has(res.status) && res.headers.location) {
                 redirects.push({ url: url.href, status: res.status });
@@ -429,8 +439,8 @@ export async function fetchPage(rawUrl: string, opts: FetchPageOptions = {}): Pr
 // Netlify's buffered response limit is 6 MB; leave headroom for JSON escaping.
 const MAX_RESPONSE_BYTES = 5.5 * 1024 * 1024;
 
-function json(body: unknown, status: number): Response {
-    return new Response(JSON.stringify(body), {
+function jsonResponse(body: string, status: number): Response {
+    return new Response(body, {
         status,
         headers: {
             'Content-Type': 'application/json; charset=utf-8',
@@ -442,7 +452,7 @@ function json(body: unknown, status: number): Response {
 
 function errorResponse(code: ProxyErrorCode, message: string, status: number): Response {
     const body: ProxyErrorBody = { ok: false, error: { code, message }, message };
-    return json(body, status);
+    return jsonResponse(JSON.stringify(body), status);
 }
 
 /** GET ?url=<target>  →  ProxyPage JSON, or ProxyErrorBody JSON. */
@@ -458,8 +468,7 @@ export async function handleProxyRequest(
         return errorResponse('forbidden', 'Cross-site requests are not allowed.', 403);
     }
 
-    const params = new URL(req.url).searchParams;
-    const target = params.get('url');
+    const target = new URL(req.url).searchParams.get('url');
     if (!target) return errorResponse('invalid_url', 'Add a ?url= parameter.', 400);
 
     try {
@@ -471,10 +480,7 @@ export async function handleProxyRequest(
             const trimmed = page.html.slice(0, Math.floor(page.html.length * ratio * 0.95));
             body = JSON.stringify({ ...page, html: trimmed, truncated: true });
         }
-        return new Response(body, {
-            status: 200,
-            headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
-        });
+        return jsonResponse(body, 200);
     } catch (error) {
         if (error instanceof ProxyError) return errorResponse(error.code, error.message, error.httpStatus);
         return errorResponse('upstream_error', 'The fetch failed unexpectedly.', 502);

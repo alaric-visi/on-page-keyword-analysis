@@ -9,7 +9,7 @@
  */
 import { termFinder, type KeyedSentence } from './terms';
 import type { Edge, Term, TermGraph, Topic } from './types';
-import { countInto } from './util';
+import { countInto, getOrAdd } from './util';
 
 /** Terms shown in a graph: the default, and the range the option allows. */
 export const GRAPH_NODES = { default: 30, min: 10, max: 60 } as const;
@@ -45,8 +45,7 @@ export function termPairs(lists: Term[][], sentences: readonly KeyedSentence[], 
   const lookup = new Map<string, [list: number, node: number][]>();
   lists.forEach((list, li) => {
     list.slice(0, limit).forEach((term, ni) => {
-      if (!lookup.has(term.key)) lookup.set(term.key, []);
-      lookup.get(term.key)!.push([li, ni]);
+      getOrAdd(lookup, term.key, () => []).push([li, ni]);
     });
   });
   const find = termFinder(lookup.keys());
@@ -124,8 +123,8 @@ export function louvain(size: number, edges: readonly Edge[], resolution = RESOL
   let adj: Map<number, number>[] = Array.from({ length: size }, () => new Map());
   let inner: number[] = new Array(size).fill(0);
   for (const { a, b, strength: w } of edges) {
-    adj[a].set(b, (adj[a].get(b) || 0) + w);
-    adj[b].set(a, (adj[b].get(a) || 0) + w);
+    countInto(adj[a], b, w);
+    countInto(adj[b], a, w);
   }
   const total = edges.reduce((sum, e) => sum + e.strength, 0) * 2;
   if (!total) return membership;
@@ -142,7 +141,7 @@ export function louvain(size: number, edges: readonly Edge[], resolution = RESOL
         const own = community[i];
         tot[own] -= degree[i];
         const links = new Map<number, number>();
-        for (const [j, w] of adj[i]) links.set(community[j], (links.get(community[j]) || 0) + w);
+        for (const [j, w] of adj[i]) countInto(links, community[j], w);
         const gain = (c: number) => (links.get(c) || 0) - (resolution * tot[c] * degree[i]) / total;
         let best = own;
         let bestGain = gain(own);
@@ -175,7 +174,7 @@ export function louvain(size: number, edges: readonly Edge[], resolution = RESOL
       for (const [j, w] of adj[i]) {
         const cj = renumber.get(community[j])!;
         if (ci === cj) nextInner[ci] += w / 2; // each internal link is seen from both ends
-        else next[ci].set(cj, (next[ci].get(cj) || 0) + w);
+        else countInto(next[ci], cj, w);
       }
     }
     membership = membership.map((m) => renumber.get(community[m])!);
@@ -213,10 +212,7 @@ function topics(words: readonly string[], sentences: readonly number[], edges: r
   }
   const weight = centrality.map((c, i) => c * Math.sqrt(sentences[i]));
   const groups = new Map<number, number[]>();
-  membership.forEach((c, i) => {
-    if (!groups.has(c)) groups.set(c, []);
-    groups.get(c)!.push(i);
-  });
+  membership.forEach((c, i) => getOrAdd(groups, c, () => []).push(i));
   const ordered = Array.from(groups.values())
     .filter((m) => m.length > 1)
     .sort((x, y) => y.length - x.length || x[0] - y[0]);

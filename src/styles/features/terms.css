@@ -65,7 +65,7 @@
     font-weight: 500;
     text-align: left;
     text-decoration: underline;
-    text-decoration-color: rgba(125, 211, 252, 0.35);
+    text-decoration-color: var(--accent-line);
     text-underline-offset: 3px;
   }
 
@@ -106,7 +106,7 @@
     height: 20px;
   }
 
-  .spread .spread-base { fill: rgba(255, 255, 255, 0.08); }
+  .spread .spread-base { fill: rgba(33, 32, 30, 0.16); }
   .spread .spread-bar { fill: var(--accent); }
 
   .panel-empty {
@@ -162,10 +162,10 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 14px var(--space-4);
-    border: 1px solid var(--accent-line);
-    border-radius: var(--radius-md);
-    background: rgba(56, 189, 248, 0.05);
+    padding: 18px var(--space-5);
+    border-top: 2px solid var(--accent);
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+    background: var(--surface-inset);
   }
 
   .context-head {
@@ -176,15 +176,18 @@
   }
 
   .context-title {
-    font-size: 15px;
-    font-weight: 600;
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
   }
 
   .context-count {
-    margin-left: 6px;
+    margin-left: 8px;
     color: var(--text-muted);
     font-size: var(--fs-base);
     font-weight: 400;
+    letter-spacing: 0;
   }
 
   .context-list {
@@ -198,9 +201,9 @@
 
   .context-list li {
     max-width: 90ch;
-    padding: var(--space-2) 10px;
+    padding: 10px 14px;
     border-radius: var(--radius-sm);
-    background: rgba(0, 0, 0, 0.25);
+    background: var(--surface-2);
     font-size: var(--fs-md);
     line-height: 1.6;
   }
@@ -212,8 +215,8 @@
   .context-list mark {
     padding: 0 2px;
     border-radius: 2px;
-    background: rgba(250, 204, 21, 0.22);
-    color: #fde68a;
+    background: var(--mark);
+    color: var(--text);
   }
 
   .context-source {
@@ -247,10 +250,10 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    padding: 4px 10px;
-    border: 1px solid var(--border-light);
+    padding: 5px 12px;
+    border: 1px solid var(--border);
     border-radius: var(--radius-full);
-    background: var(--fill-1);
+    background: var(--surface-2);
     color: var(--text);
     font-size: var(--fs-base);
   }
@@ -275,7 +278,7 @@
     height: 4px;
     overflow: hidden;
     border-radius: 2px;
-    background: rgba(255, 255, 255, 0.1);
+    background: var(--fill-2);
   }
 
   .linked-strength::after {

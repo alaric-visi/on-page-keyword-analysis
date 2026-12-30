@@ -1,5 +1,5 @@
 /** The app's state: what's being analysed, the results, and what's selected. */
-import type { Comparison, Results, Source, Term, TermSet } from '../core';
+import type { Comparison, Entity, Results, Source, Term, TermSet } from '../core';
 import type { PreviousRun } from './history';
 
 export type InputMode = 'url' | 'text';
@@ -60,3 +60,9 @@ export function termsFor(set: TermSet): Term[] {
   if (!r) return [];
   return { frequency: r.highFrequencyKeywords, phrase: r.keyPhrases, related: r.relatedTerms, entities: r.entities }[set];
 }
+
+/** The terms of the set on screen. */
+export const activeTerms = (): Term[] => termsFor(state.activeSet);
+
+/** Other names for a term, such as a surname; only entities have them. */
+export const otherNames = (term: Term): string[] | undefined => (term as Partial<Entity>).also;

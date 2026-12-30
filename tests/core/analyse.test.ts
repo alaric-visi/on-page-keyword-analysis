@@ -210,3 +210,10 @@ describe('compareSources', () => {
     expect(engine.compareSources({ source: main, results: mainResults }, competitors)).toMatchSnapshot();
   });
 });
+
+describe('extractFromHTML', () => {
+  it('copes with an image file name that isn’t valid percent-encoding', () => {
+    const { page } = engine.extractFromHTML('<title>Sale</title><img src="/100%.jpg"><img src="/a%20b.jpg">', { url: ARTICLE_URL });
+    expect(page.images.missingExamples).toEqual(['100%.jpg', 'a b.jpg']);
+  });
+});

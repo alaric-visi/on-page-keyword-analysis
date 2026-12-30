@@ -1,7 +1,7 @@
 /** Recent URL analyses, kept in localStorage as link parameters so each can be re-run. */
 import { validateUrl } from '../core';
 import { hostOf, plural } from '../shared/format';
-import { byId, el } from './dom';
+import { button, byId, el, listItem } from './dom';
 import { scoreBand } from './render/score';
 
 const HISTORY_KEY = 'keyword-analyser:history:v1';
@@ -76,8 +76,10 @@ export function renderHistory(): void {
   byId('history-count').textContent = String(list.length);
   byId('history-list').replaceChildren(
     ...list.map((h) => {
-      const btn = el('button', 'history-item');
-      btn.type = 'button';
+      const btn = button('history-item', '', () => {
+        details.open = false;
+        onPick(new URLSearchParams(h.params));
+      });
       const meta = [
         hostOf(h.url),
         h.target ? `target “${h.target}”` : '',
@@ -92,13 +94,7 @@ export function renderHistory(): void {
         score.appendChild(delta);
       }
       btn.append(score, el('span', 'history-title', h.title), el('span', 'history-meta', meta.filter(Boolean).join(', ')));
-      btn.addEventListener('click', () => {
-        details.open = false;
-        onPick(new URLSearchParams(h.params));
-      });
-      const li = el('li');
-      li.appendChild(btn);
-      return li;
+      return listItem('', btn);
     })
   );
 }

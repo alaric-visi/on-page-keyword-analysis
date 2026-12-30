@@ -1,10 +1,10 @@
 /** Running an analysis: fetch the page and competitors, analyse, compare, and show the results. */
 import { analyse, compareSources, extractFromHTML, sourceFromText, validateUrl, type Results, type Source } from '../core';
-import { fmt, hostOf, plural } from '../shared/format';
+import { errorText, fmt, hostOf, plural } from '../shared/format';
 import { nextFrame } from './dom';
 import { FETCHER_NAME, fetchPage, isAbort, abortError } from './fetch';
 import { checkCompetitorUrls, checkPageUrl, form, readCompetitorUrls, readOptions, toParams, updateAddressBar } from './form';
-import { previousRun, saveHistory } from './history';
+import { previousRun, saveHistory, type PreviousRun } from './history';
 import { clearTermFilter, closeContext } from './keywords';
 import { renderResults, setBusy } from './results';
 import { fetchedCompetitors, state, type Competitor } from './state';
@@ -63,7 +63,7 @@ async function fetchCompetitors(urls: string[], signal: AbortSignal): Promise<Co
     } catch (err) {
       if (isAbort(err)) throw err;
       item.state = 'failed';
-      item.error = (err instanceof Error ? err.message : String(err)).replace(/ Paste the article.*$/, '');
+      item.error = errorText(err).replace(/ Paste the article.*$/, '');
       return { url, label: item.label, error: item.error };
     } finally {
       if (!signal.aborted) update();
@@ -86,8 +86,17 @@ function refreshComparison(): void {
   state.comparison = comparison;
 }
 
+/** A page to fetch, with its competitors. */
+interface PageInput {
+  /** The URL as typed. */
+  entered: string;
+  url: string;
+  competitors: string[];
+}
+type Input = { text: string } | PageInput;
+
 /** What to analyse, from the form; null (after saying why) when there's nothing valid. */
-function readInput(): { text: string } | { entered: string; url: string; competitors: string[] } | null {
+function readInput(): Input | null {
   if (state.mode === 'text') {
     const text = form.text().value.trim();
     if (!text) showToast('Paste some text or HTML to analyse', 'error');
@@ -110,6 +119,54 @@ function readInput(): { text: string } | { entered: string; url: string; competi
   return { entered, url: check.url, competitors: urls };
 }
 
+/** The steps this run goes through, for the loader. */
+function stepsFor(input: Input): Step[] {
+  if ('text' in input) return ['read', 'analyse'];
+  return input.competitors.length ? ['fetch', 'extract', 'competitors', 'analyse', 'compare'] : ['fetch', 'extract', 'analyse'];
+}
+
+/** The content to analyse: the pasted text, or the page and its competitors, fetched. */
+async function loadInput(input: Input, signal: AbortSignal): Promise<{ source: Source; competitors: Competitor[] }> {
+  if ('text' in input) return { source: sourceFromText(input.text), competitors: [] };
+  const source = await fetchSource(input.entered, input.url, signal, async () => {
+    setStep('extract', 'Extracting the readable content…');
+    await nextFrame();
+  });
+  const competitors = input.competitors.length ? await fetchCompetitors(input.competitors, signal) : [];
+  return { source, competitors };
+}
+
+function recordRun(input: PageInput, results: Results, previous: PreviousRun | null): void {
+  saveHistory({
+    params: toParams().toString(),
+    url: input.entered,
+    title: results.title || hostOf(input.url),
+    score: results.score.overall,
+    competitors: input.competitors.length,
+    target: results.options.target,
+    at: new Date().toISOString(),
+    ...(previous ? { previous } : {})
+  });
+}
+
+function announceDone(source: Source, results: Results): void {
+  setRunState('done');
+  const via = source.via ? ` via ${source.via}` : '';
+  const compared = state.comparison ? `, compared with ${plural(state.comparison.competitorCount, 'competitor')}` : '';
+  showToast(`Analysis complete: ${fmt(results.stats.wordsProcessed)} words${via}${compared}`, 'success');
+}
+
+function announceFailure(err: unknown): void {
+  if (isAbort(err)) {
+    setRunState(state.results ? 'done' : 'ready');
+    showToast('Analysis cancelled');
+    return;
+  }
+  console.error(err);
+  setRunState('failed');
+  showToast(err instanceof Error && err.message ? err.message : 'Analysis failed. Check your input or connection.', 'error');
+}
+
 export async function runAnalysis(): Promise<void> {
   if (state.controller) return; // one analysis at a time
   const input = readInput();
@@ -117,25 +174,11 @@ export async function runAnalysis(): Promise<void> {
 
   const controller = new AbortController();
   state.controller = controller;
-  const steps: Step[] =
-    'text' in input
-      ? ['read', 'analyse']
-      : ['fetch', 'extract', ...(input.competitors.length ? (['competitors'] as const) : []), 'analyse', ...(input.competitors.length ? (['compare'] as const) : [])];
-  startSteps(steps);
+  startSteps(stepsFor(input));
   setRunState('busy');
   setBusy(true);
   try {
-    let source: Source;
-    let competitors: Competitor[] = [];
-    if ('text' in input) {
-      source = sourceFromText(input.text);
-    } else {
-      source = await fetchSource(input.entered, input.url, controller.signal, async () => {
-        setStep('extract', 'Extracting the readable content…');
-        await nextFrame();
-      });
-      competitors = await fetchCompetitors(input.competitors, controller.signal);
-    }
+    const { source, competitors } = await loadInput(input, controller.signal);
     if (controller.signal.aborted) throw abortError();
     setStep('analyse', 'Analysing the content and page…');
     await nextFrame();
@@ -152,31 +195,10 @@ export async function runAnalysis(): Promise<void> {
     renderResults(results);
     scrollResultsToTop();
     updateAddressBar();
-    if ('url' in input) {
-      saveHistory({
-        params: toParams().toString(),
-        url: input.entered,
-        title: results.title || hostOf(input.url),
-        score: results.score.overall,
-        competitors: competitors.length,
-        target: results.options.target,
-        at: new Date().toISOString(),
-        ...(previous ? { previous } : {})
-      });
-    }
-    setRunState('done');
-    const via = source.via ? ` via ${source.via}` : '';
-    const compared = state.comparison ? `, compared with ${plural(state.comparison.competitorCount, 'competitor')}` : '';
-    showToast(`Analysis complete: ${fmt(results.stats.wordsProcessed)} words${via}${compared}`, 'success');
+    if ('url' in input) recordRun(input, results, previous);
+    announceDone(source, results);
   } catch (err) {
-    if (isAbort(err)) {
-      setRunState(state.results ? 'done' : 'ready');
-      showToast('Analysis cancelled');
-    } else {
-      console.error(err);
-      setRunState('failed');
-      showToast(err instanceof Error && err.message ? err.message : 'Analysis failed. Check your input or connection.', 'error');
-    }
+    announceFailure(err);
   } finally {
     state.controller = null;
     setBusy(false);
@@ -193,7 +215,7 @@ export function rerunFromCache(): void {
     renderResults(state.results);
     updateAddressBar();
   } catch (err) {
-    showToast(err instanceof Error ? err.message : String(err), 'error');
+    showToast(errorText(err), 'error');
   }
 }
 

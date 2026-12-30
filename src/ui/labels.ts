@@ -14,12 +14,12 @@ export const SAMPLE_PRESETS = [
   { title: 'Wikipedia — Machine Learning', short: 'Machine learning', url: 'https://en.wikipedia.org/wiki/Machine_learning' }
 ];
 
+/** The order the check groups are shown in. */
+export const GROUP_ORDER: CheckGroup[] = ['content', 'onPage', 'target'];
 export const GROUP_LABELS: Record<CheckGroup, string> = { content: 'Content', onPage: 'On-page', target: 'Target keyword' };
 
 export const STATUS_TEXT: Record<CheckStatus, string> = { good: 'Pass', warning: 'Warning', poor: 'Problem', info: 'Note', na: 'Not available' };
 export const STATUS_SYMBOL: Record<CheckStatus, string> = { good: '✓', warning: '!', poor: '✕', info: 'i', na: '–' };
-/** Worst first. */
-export const STATUS_ORDER: Record<CheckStatus, number> = { poor: 0, warning: 1, good: 2, info: 3, na: 4 };
 
 export const MATCH_SYMBOL: Record<MatchResult, string> = { exact: '✓', variant: '≈', partial: '~', none: '✕', na: '–' };
 export const MATCH_TEXT: Record<MatchResult, string> = {
@@ -35,6 +35,11 @@ export const CONTENT_TARGETS: Record<string, string> = { readability: '50 or mor
 
 /** Short labels for the "Appears in" chips. */
 export const PLACE_LABELS: Record<PlacementId, string> = { title: 'Title', h1: 'H1', subheadings: 'Subheading', intro: 'Intro', meta: 'Meta', url: 'URL', alt: 'Alt text' };
+
+/** The places a term appears in, by their short labels. */
+export const placeNames = (places: readonly PlacementId[] = []): string[] => places.map((p) => PLACE_LABELS[p]);
+
+export const SET_LABELS: Record<TermSet, string> = { frequency: 'Keywords', phrase: 'Phrases', related: 'Related terms', entities: 'Entities' };
 
 export const SET_NOTES: Record<TermSet, string> = {
   frequency: 'The most frequent terms. Select one to see it in context.',

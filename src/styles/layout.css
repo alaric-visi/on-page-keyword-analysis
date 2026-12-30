@@ -9,9 +9,7 @@
     height: 100dvh;
     min-height: 560px;
     overflow: hidden;
-    background:
-      radial-gradient(1200px 400px at 60% -120px, rgba(56, 189, 248, 0.05), transparent 70%),
-      var(--surface-0);
+    background: var(--surface-1);
   }
 
   /* --- Header -------------------------------------------------------------------- */
@@ -22,9 +20,8 @@
     align-items: center;
     gap: var(--space-3);
     height: var(--header-h);
-    padding: 0 var(--space-4);
+    padding: 0 var(--space-6);
     background: var(--surface-1);
-    border-bottom: 1px solid var(--border);
     z-index: var(--z-header);
   }
 
@@ -47,30 +44,30 @@
   .brand {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: 10px;
     min-width: 0;
-    font-size: 15px;
-    font-weight: 650;
-    letter-spacing: -0.01em;
+    font-family: var(--font-display);
+    font-size: 19px;
+    font-weight: 500;
+    letter-spacing: -0.03em;
     white-space: nowrap;
   }
 
   .brand-mark {
     flex: none;
-    display: grid;
-    place-items: center;
-    width: 26px;
-    height: 26px;
-    border-radius: 7px;
-    background: linear-gradient(140deg, rgba(56, 189, 248, 0.28), rgba(56, 189, 248, 0.08));
-    border: 1px solid var(--accent-line);
-    color: var(--accent);
+    width: 22px;
+    height: 22px;
+    color: var(--text);
+  }
+
+  .brand-signal {
+    stroke: var(--signal);
   }
 
   .header-metrics {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-4);
     min-width: 0;
     overflow: hidden;
     color: var(--text-muted);
@@ -79,15 +76,17 @@
     white-space: nowrap;
   }
 
+  /* The results panel shows these itself; the header stands in when only the source is on screen */
+  .app-container:not(:has(.workspace[data-view="input"])) .header-metrics {
+    display: none;
+  }
+
   .header-metrics[data-empty] {
     visibility: hidden;
   }
 
   .header-metric {
-    padding: 2px var(--space-2);
-    border-radius: var(--radius-full);
-    background: var(--fill-1);
-    border: 1px solid var(--border-light);
+    padding: 0;
   }
 
   .header-metric strong {
@@ -117,12 +116,16 @@
     width: calc(var(--split) - 3px);
     min-width: 320px;
     background: var(--surface-1);
-    border-right: 1px solid var(--border);
   }
 
   .panel-output {
     flex: 1;
-    background: transparent;
+    background: var(--surface-0);
+    border-radius: var(--radius-lg) 0 0 0;
+  }
+
+  .workspace[data-view="output"] .panel-output {
+    border-radius: 0;
   }
 
   .workspace[data-view="input"] .panel-output,
@@ -134,7 +137,6 @@
   .workspace[data-view="input"] .panel-input {
     flex: 1;
     width: auto;
-    border-right: none;
   }
 
   /* A single panel reads better at a measured width */
@@ -151,9 +153,8 @@
     justify-content: space-between;
     flex-wrap: wrap;
     gap: var(--space-2) var(--space-3);
-    min-height: 44px;
-    padding: var(--space-2) var(--space-4);
-    border-bottom: 1px solid var(--border);
+    min-height: 56px;
+    padding: var(--space-3) var(--space-6) var(--space-2);
   }
 
   .panel-title-wrap {
@@ -164,11 +165,10 @@
   }
 
   .panel-title {
-    font-size: var(--fs-xs);
-    font-weight: 600;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-    color: var(--text-muted);
+    font-family: var(--font-display);
+    font-size: var(--fs-md);
+    font-weight: 500;
+    letter-spacing: -0.015em;
     white-space: nowrap;
   }
 
@@ -185,6 +185,12 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .panel-actions .btn {
+    flex: none;
   }
 
   .panel-body {
@@ -193,8 +199,8 @@
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
-    padding: var(--space-4) var(--space-5) var(--space-6);
+    gap: var(--space-5);
+    padding: var(--space-3) var(--space-6) var(--space-8);
   }
 
   .output-body {
@@ -203,7 +209,7 @@
     overflow-y: auto;
     position: relative;
     /* No top padding: the section nav sticks flush to the top */
-    padding: 0 var(--space-6) var(--space-8);
+    padding: 0 var(--space-8) var(--space-10);
     scroll-behavior: smooth;
   }
 
@@ -223,9 +229,9 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
-    min-height: 36px;
-    padding: 0 var(--space-4);
-    border-top: 1px solid var(--border);
+    min-height: 44px;
+    padding: 0 var(--space-6);
+    border-top: 1px solid var(--border-light);
     color: var(--text-dim);
     font-size: var(--fs-sm);
     font-variant-numeric: tabular-nums;
@@ -277,7 +283,7 @@
     width: 4px;
     height: 32px;
     border-radius: 2px;
-    background: rgba(255, 255, 255, 0.18);
+    background: var(--border-strong);
     transition: height var(--dur-fast) ease, background var(--dur-fast) ease;
   }
 
@@ -307,10 +313,9 @@
   .view-switch {
     display: flex;
     gap: 2px;
-    padding: 3px;
-    border-radius: var(--radius-md);
-    background: var(--fill-1);
-    border: 1px solid var(--border);
+    padding: 4px;
+    border-radius: var(--radius-full);
+    background: var(--fill-2);
   }
 
   .view-btn {
@@ -318,14 +323,16 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    min-height: 28px;
-    padding: 4px 12px;
+    min-height: 32px;
+    padding: 4px 16px;
     border: none;
-    border-radius: 7px;
+    border-radius: var(--radius-full);
     background: transparent;
     color: var(--text-muted);
-    font-size: var(--fs-sm);
+    font-family: var(--font-display);
+    font-size: var(--fs-base);
     font-weight: 500;
+    letter-spacing: -0.01em;
     white-space: nowrap;
     transition: background var(--dur-fast) ease, color var(--dur-fast) ease;
   }
@@ -335,9 +342,9 @@
   }
 
   .view-btn[aria-pressed="true"] {
-    background: var(--surface-3);
+    background: var(--surface-2);
     color: var(--text);
-    box-shadow: var(--shadow-sm), inset 0 0 0 1px var(--border-strong);
+    box-shadow: var(--shadow-sm);
   }
 
   .view-btn svg {
@@ -350,11 +357,12 @@
     top: 0;
     z-index: var(--z-nav);
     display: flex;
-    gap: 2px;
-    margin: 0 0 var(--space-5);
-    padding: var(--space-3) 0 var(--space-2);
+    gap: var(--space-6);
+    /* Wider than the cards, so their shadows pass underneath */
+    margin: 0 calc(-1 * var(--space-4)) var(--space-8);
+    padding: 0 var(--space-4);
     background: var(--surface-0);
-    border-bottom: 1px solid var(--border-light);
+    box-shadow: inset 0 -1px 0 var(--border);
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -365,25 +373,25 @@
 
   .section-nav a {
     flex: none;
-    padding: 5px 10px;
-    border-radius: var(--radius-sm);
+    padding: 10px 0 12px;
     color: var(--text-muted);
-    font-size: var(--fs-base);
-    font-weight: 500;
+    font-size: var(--fs-md);
+    font-weight: 450;
     text-decoration: none;
     white-space: nowrap;
-    transition: background var(--dur-fast) ease, color var(--dur-fast) ease;
+    transition: color var(--dur-fast) ease;
   }
 
   .section-nav a:hover {
     color: var(--text);
-    background: var(--fill-1);
   }
 
+  /* Brass for the section in view, with the orange stretch from the headline underline */
   .section-nav a[aria-current="true"] {
-    color: var(--text);
-    background: var(--accent-soft);
-    box-shadow: inset 0 -2px 0 var(--accent);
+    color: var(--accent-text);
+    background:
+      linear-gradient(var(--signal), var(--signal)) 70% 100% / 24% 2px no-repeat,
+      linear-gradient(var(--accent), var(--accent)) 0 100% / 100% 2px no-repeat;
   }
 
   .section-nav a:focus-visible {
@@ -392,7 +400,7 @@
 
   /* Leave room for the nav when a section is scrolled to */
   .results-section {
-    scroll-margin-top: 64px;
+    scroll-margin-top: 62px;
   }
 
   /* --- Narrow screens -------------------------------------------------------------------- */
@@ -412,7 +420,17 @@
 
     .app-header {
       grid-template-columns: 1fr auto;
-      padding: 0 var(--space-3);
+      padding: 0 var(--space-4);
+      height: 64px;
+    }
+
+    .brand {
+      gap: var(--space-2);
+      font-size: 16px;
+    }
+
+    .header-end {
+      gap: 0;
     }
 
     .workspace {
@@ -424,7 +442,6 @@
     .workspace[data-view="input"] .panel-input {
       width: 100%;
       min-width: 0;
-      border-right: none;
     }
 
     .panel-body,
@@ -432,17 +449,26 @@
       overflow: visible;
     }
 
+    .panel-header,
+    .panel-footer {
+      padding-inline: var(--space-4);
+    }
+
+    .panel-output {
+      border-radius: 0;
+    }
+
     .panel-body {
-      padding: var(--space-4);
+      padding: var(--space-2) var(--space-4) var(--space-6);
     }
 
     .output-body {
-      padding: 0 var(--space-3) var(--space-6);
+      padding: 0 var(--space-4) var(--space-6);
     }
 
     .section-nav {
-      margin-inline: calc(-1 * var(--space-3));
-      padding-inline: var(--space-3);
+      margin-inline: calc(-1 * var(--space-4));
+      padding-inline: var(--space-4);
     }
 
     .split-resizer,
@@ -462,7 +488,7 @@
       border: none;
       border-top: 1px solid var(--border);
       border-radius: 0;
-      background: rgba(14, 17, 25, 0.94);
+      background: rgba(246, 245, 243, 0.94);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
     }
@@ -470,11 +496,19 @@
     .view-btn {
       flex: 1;
       font-size: var(--fs-base);
-      border-radius: var(--radius-md);
     }
 
     .view-btn svg {
       display: block;
+    }
+  }
+}
+
+@layer layout {
+  /* The smallest phones keep the name and drop the mark */
+  @media (max-width: 350px) {
+    .brand-mark {
+      display: none;
     }
   }
 }
@@ -499,13 +533,17 @@
     }
 
     .header-action {
-      width: 32px;
+      width: 36px;
       padding: 0;
     }
   }
 
   /* On phones the Export button keeps its icon too */
   @media (max-width: 420px) {
+    #btn-export {
+      padding-inline: 10px;
+    }
+
     .btn-label {
       position: absolute;
       width: 1px;

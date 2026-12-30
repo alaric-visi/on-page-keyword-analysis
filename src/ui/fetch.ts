@@ -4,6 +4,7 @@
  * final: a 404 or a blocked address isn't retried elsewhere.
  */
 import { validateUrl, type HttpInfo } from '../core';
+import { errorText } from '../shared/format';
 
 const PROXY_PATH = document.querySelector<HTMLMetaElement>('meta[name="keyword-analyser-proxy"]')?.content || '/api/fetch-page';
 const FETCH_TIMEOUT_MS = 30000;
@@ -46,7 +47,7 @@ async function fetchJson(url: string, signal: AbortSignal): Promise<{ res: Respo
   } catch (err) {
     if (signal.aborted) throw abortError();
     if (timedOut) throw new Error('The site’s page fetcher timed out. The page may be very slow or very large.');
-    const reason = err instanceof TypeError ? 'network error' : err instanceof Error ? err.message : String(err);
+    const reason = err instanceof TypeError ? 'network error' : errorText(err);
     throw new Error(`Couldn’t reach the site’s page fetcher (${reason}).${PASTE_HINT}`);
   } finally {
     clearTimeout(timer);

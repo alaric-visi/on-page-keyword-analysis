@@ -19,7 +19,8 @@
 
   .place-chip.strong {
     border-color: var(--accent-line);
-    color: #bae6fd;
+    background: var(--accent-soft);
+    color: var(--accent-text);
   }
 
   .chip-list .place-chip {
@@ -38,7 +39,7 @@
     border-radius: var(--radius-full);
     color: var(--text-muted);
     font-size: var(--fs-xs);
-    font-weight: 600;
+    font-weight: 500;
     white-space: nowrap;
   }
 
@@ -55,10 +56,10 @@
     font-weight: 700;
   }
 
-  .intent-txn { color: var(--intent-txn); border-color: rgba(252, 165, 165, 0.45); background: rgba(252, 165, 165, 0.1); }
-  .intent-com { color: var(--intent-com); border-color: rgba(252, 211, 77, 0.45); background: rgba(252, 211, 77, 0.1); }
-  .intent-nav { color: var(--intent-nav); border-color: rgba(196, 181, 253, 0.45); background: rgba(196, 181, 253, 0.1); }
-  .intent-inf { color: var(--intent-inf); border-color: rgba(147, 197, 253, 0.45); background: rgba(147, 197, 253, 0.1); }
+  .intent-txn { color: var(--intent-txn); border-color: color-mix(in srgb, currentColor 40%, transparent); background: color-mix(in srgb, currentColor 7%, transparent); }
+  .intent-com { color: var(--intent-com); border-color: color-mix(in srgb, currentColor 40%, transparent); background: color-mix(in srgb, currentColor 7%, transparent); }
+  .intent-nav { color: var(--intent-nav); border-color: color-mix(in srgb, currentColor 40%, transparent); background: color-mix(in srgb, currentColor 7%, transparent); }
+  .intent-inf { color: var(--intent-inf); border-color: color-mix(in srgb, currentColor 40%, transparent); background: color-mix(in srgb, currentColor 7%, transparent); }
 
   .intent-text-transactional { color: var(--intent-txn); }
   .intent-text-commercial { color: var(--intent-com); }
@@ -72,10 +73,10 @@
     font-size: var(--fs-sm);
   }
 
-  .type-person { color: #d8b4fe; border-color: rgba(192, 132, 252, 0.45); }
-  .type-organisation { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.45); }
-  .type-place { color: #6ee7b7; border-color: rgba(52, 211, 153, 0.45); }
-  .type-acronym { color: #fcd34d; border-color: rgba(251, 191, 36, 0.45); }
+  .type-person { color: var(--intent-nav); border-color: color-mix(in srgb, currentColor 40%, transparent); }
+  .type-organisation { color: var(--intent-inf); border-color: color-mix(in srgb, currentColor 40%, transparent); }
+  .type-place { color: var(--good); border-color: color-mix(in srgb, currentColor 40%, transparent); }
+  .type-acronym { color: var(--intent-com); border-color: color-mix(in srgb, currentColor 40%, transparent); }
   .type-name { color: var(--text-muted); }
 
   .target-flag {
@@ -85,7 +86,7 @@
     border-radius: var(--radius-xs);
     color: var(--accent-text);
     font-size: var(--fs-xs);
-    font-weight: 600;
+    font-weight: 500;
   }
 
   .target-flag.is-secondary {

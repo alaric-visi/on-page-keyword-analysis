@@ -1,5 +1,5 @@
 /** Wiring for the source form, the keyboard shortcuts and the header actions. */
-import { byId, downloadFile, el, isEditing, isMac } from './dom';
+import { button, byId, downloadFile, isEditing, isMac, listItem } from './dom';
 import { toCsv } from './export/csv';
 import { toJson } from './export/json';
 import { toMarkdown } from './export/markdown';
@@ -26,32 +26,29 @@ function initModeTabs(): void {
   });
 }
 
+/** Put a sample page in the URL box. */
+function chooseSample(url: string): void {
+  form.url().value = url;
+  checkPageUrl();
+  selectMode('url');
+}
+
 function initSource(): void {
   const presets = byId<HTMLSelectElement>('select-presets');
   for (const preset of SAMPLE_PRESETS) presets.add(new Option(preset.title, preset.url));
   presets.addEventListener('change', () => {
-    if (!presets.value) return;
-    form.url().value = presets.value;
-    checkPageUrl();
-    selectMode('url');
+    if (presets.value) chooseSample(presets.value);
   });
 
   // The empty state offers the samples as one-click analyses
   byId('sample-list').replaceChildren(
     ...SAMPLE_PRESETS.map((preset) => {
-      const chip = el('button', 'sample-chip', preset.short);
-      chip.type = 'button';
-      chip.title = `Analyse ${preset.url}`;
-      chip.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>');
-      chip.addEventListener('click', () => {
-        form.url().value = preset.url;
-        checkPageUrl();
-        selectMode('url');
+      const chip = button('sample-chip', preset.short, () => {
+        chooseSample(preset.url);
         runAnalysis();
       });
-      const li = el('li');
-      li.appendChild(chip);
-      return li;
+      chip.title = `Analyse ${preset.url}`;
+      return listItem('', chip);
     })
   );
 

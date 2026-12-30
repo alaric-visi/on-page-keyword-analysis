@@ -1,8 +1,8 @@
 /** Where terms appear in the page's key places: title, meta description, URL, headings, intro, alt text. */
 import { stem } from './text/porter2';
 import { tokensOf, wordsOf } from './text/tokens';
-import type { Block, MatchResult, Placement, PlacementColumn, PlacementId, PlacementKind, SerpPreview, Source, Term } from './types';
-import { safeUrl } from './util';
+import type { Block, MatchResult, PageData, Placement, PlacementColumn, PlacementId, PlacementKind, SerpPreview, Source, Term } from './types';
+import { decodeOr, safeUrl } from './util';
 
 export const PLACEMENT_COLUMNS: readonly PlacementColumn[] = [
   { id: 'title', label: 'Title' },
@@ -90,27 +90,24 @@ export function matchPlaces(m: TermMatcher, fields: Fields): Record<PlacementId,
   return out;
 }
 
-const decodeOr = (s: string): string => {
-  try {
-    return decodeURIComponent(s);
-  } catch {
-    return s;
+/** The source's page data when it includes the <head>, for the fields that come from there. */
+const pageWithHead = (source: Source): PageData | null => (source.page?.headAvailable ? source.page : null);
+
+/** The first `limit` words of the paragraphs and lists. */
+function introWords(blocks: readonly Block[], limit: number): string[] {
+  const words: string[] = [];
+  for (const b of blocks) {
+    if (b.type === 'para' || b.type === 'list') words.push(...wordsOf(b.text).slice(0, limit - words.length));
+    if (words.length >= limit) break;
   }
-};
+  return words;
+}
 
 export function placementFields(source: Source, blocks: readonly Block[]): Fields {
   const page = source.page || null;
-  const head = !!(page && page.headAvailable);
+  const head = pageWithHead(source);
   const headings = blocks.filter((b) => b.type === 'heading');
-  const intro: string[] = [];
-  for (const b of blocks) {
-    if (b.type !== 'para' && b.type !== 'list') continue;
-    for (const w of wordsOf(b.text)) {
-      intro.push(w);
-      if (intro.length >= 100) break;
-    }
-    if (intro.length >= 100) break;
-  }
+  const intro = introWords(blocks, 100);
   const u = source.url ? safeUrl(source.url) : null;
   const url = u ? decodeOr(u.pathname).replace(/[/_\-.+~]+/g, ' ').trim() : null;
   const h1Blocks = headings.filter((h) => h.level === 1).map((h) => h.text);
@@ -120,8 +117,8 @@ export function placementFields(source: Source, blocks: readonly Block[]): Field
   let alt: Field = null;
   if (page && page.images.total) alt = page.images.alts.length ? page.images.alts : '';
   return {
-    title: head ? page!.title.text : source.title || null,
-    meta: head ? page!.metaDescription.text : null,
+    title: head ? head.title.text : source.title || null,
+    meta: head ? head.metaDescription.text : null,
     url,
     h1,
     subheadings: headings.filter((h) => h.level !== 1).map((h) => h.text),
@@ -185,16 +182,15 @@ export function buildPlacement(fields: Fields, terms: readonly Term[], target: s
 
 /** How the page might look in search results. */
 export function serpPreview(source: Source, blocks: readonly Block[]): SerpPreview {
-  const page = source.page;
-  const head = !!(page && page.headAvailable);
+  const head = pageWithHead(source);
   const firstPara = blocks.find((b) => b.type === 'para' && b.text.length > 40);
   const u = source.url ? safeUrl(source.url) : null;
   const displayUrl = u ? [u.hostname].concat(u.pathname.split('/').filter(Boolean).map(decodeOr)).join(' › ') : '';
   return {
-    title: head ? page!.title.text : source.title || '',
-    description: head ? page!.metaDescription.text : '',
+    title: head ? head.title.text : source.title || '',
+    description: head ? head.metaDescription.text : '',
     fallbackSnippet: firstPara ? firstPara.text.slice(0, 200) : '',
     displayUrl,
-    headAvailable: head
+    headAvailable: !!head
   };
 }

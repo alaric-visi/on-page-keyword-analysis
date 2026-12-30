@@ -3,13 +3,12 @@ import type { CheckGroup, Recommendation, Results, Source } from '../../core';
 import { capitalise, fmt, plural } from '../../shared/format';
 import { byId, el, externalLink } from '../dom';
 import { signed } from '../history';
-import { GROUP_LABELS } from '../labels';
+import { GROUP_LABELS, GROUP_ORDER } from '../labels';
 import { state } from '../state';
 import { jumpTo, jumpToSection } from '../sections';
 import { checkElementId, scoreBand, statusPill } from './score';
 
 const RECS_VISIBLE = 5;
-const GROUP_ORDER: CheckGroup[] = ['content', 'onPage', 'target'];
 const GROUP_ANCHORS: Record<CheckGroup, string> = { content: '#content-card', onPage: '#onpage-card', target: '#placement-card' };
 const GROUP_HINTS: Record<CheckGroup, string> = { content: '', onPage: 'needs a URL or pasted HTML', target: 'add one in the options' };
 

@@ -20,3 +20,5 @@ export function hostOf(url: string): string {
     return url;
   }
 }
+
+export const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err));

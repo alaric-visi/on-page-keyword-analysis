@@ -1,5 +1,5 @@
 /** "What was analysed": text statistics, HTTP details and the extracted text itself. */
-import { LONG_SENTENCE_WORDS, markTerm, splitSentences, wordsOf, type Block, type ConcordanceOptions, type Results } from '../../core';
+import { LONG_SENTENCE_WORDS, isProse, markTerm, splitSentences, wordsOf, type Block, type ConcordanceOptions, type Results } from '../../core';
 import { fmt, plural } from '../../shared/format';
 import { appendMarked, byId, el } from '../dom';
 import { jumpTo } from '../sections';
@@ -53,9 +53,6 @@ export function renderExtracted(r: Results): void {
   state.extractedRendered = false;
   if (details().open) fillExtracted();
 }
-
-/** Running prose, as the readability measures count it. */
-const isProse = (b: Block) => b.type === 'para' || (b.type === 'list' && b.text.split(' ').length >= 5);
 
 /** A block's text sentence by sentence: long sentences marked, uses of the highlighted term picked out. */
 function appendSentences(parent: HTMLElement, b: Block, longest: ReadonlySet<string>): void {

@@ -270,16 +270,11 @@ export interface LongSentence {
   words: number;
 }
 
-export interface TargetResult {
-  term: string;
-  uses: number;
-  exact: number;
-  variant: number;
+export interface TargetResult extends KeywordUse {
+  /** Variant forms found, most frequent first. */
   variants: string[];
-  density: number;
   intent: Intent | null;
   intentSignals: string[];
-  placements: Record<PlacementId, MatchResult>;
   checks: Check[];
 }
 

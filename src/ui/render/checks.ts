@@ -1,8 +1,8 @@
 /** Content checks, on-page checks and target keyword placement. */
-import { LONG_SENTENCE_WORDS, PLACEMENT_COLUMNS, type KeywordUse, type Results, type Scale } from '../../core';
+import { LONG_SENTENCE_WORDS, PLACEMENT_COLUMNS, STATUS_ORDER, type KeywordUse, type Results, type Scale } from '../../core';
 import { clamp, fmt, plural } from '../../shared/format';
 import { button, byId, el } from '../dom';
-import { CONTENT_TARGETS, MATCH_SYMBOL, MATCH_TEXT, STATUS_ORDER, STATUS_TEXT } from '../labels';
+import { CONTENT_TARGETS, MATCH_SYMBOL, MATCH_TEXT, STATUS_TEXT } from '../labels';
 import { fillTable } from '../table';
 import { showSentence } from './extracted';
 import { checkElementId, checkItem, setGroupScore, statusPill } from './score';

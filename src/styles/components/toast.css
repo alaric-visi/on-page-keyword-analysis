@@ -18,12 +18,10 @@
     align-items: center;
     gap: var(--space-2);
     padding: 10px 14px;
-    border: 1px solid var(--border);
-    border-left: 3px solid var(--accent);
     border-radius: var(--radius-md);
-    background: var(--surface-3);
+    background: var(--surface-ink);
     box-shadow: var(--shadow-lg);
-    color: var(--text);
+    color: var(--text-inverse);
     font-size: var(--fs-base);
     font-weight: 500;
     pointer-events: auto;
@@ -32,12 +30,22 @@
     transition: opacity var(--dur) ease, transform var(--dur) ease;
   }
 
-  .toast-success {
-    border-left-color: var(--good);
+  /* A dot for the kind of message; the words say what happened */
+  .toast::before {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-inverse-muted);
   }
 
-  .toast-error {
-    border-left-color: var(--poor);
+  .toast-success::before {
+    background: #7fc79b;
+  }
+
+  .toast-error::before {
+    background: #f08a96;
   }
 
   .toast.is-leaving {

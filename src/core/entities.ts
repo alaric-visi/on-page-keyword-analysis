@@ -4,10 +4,10 @@
  * then guesses a type from the wording around them. The UI labels types as guesses.
  */
 import type { Sentence } from './sentences';
-import { SPREAD_BINS } from './terms';
+import { SpreadCounter } from './spread';
 import { STOP_WORDS } from './text/tokens';
 import type { Entity, EntityType } from './types';
-import { countInto } from './util';
+import { byCount, countInto, getOrAdd } from './util';
 
 const ENTITY_CONNECTORS = new Set(['of', 'the', 'de', 'da', 'du', 'van', 'von', 'der', 'del', 'la', 'le', 'di']);
 const HONORIFICS = new Set([
@@ -95,6 +95,38 @@ interface Kept extends Candidate {
 /** An entity plus the sentences that mention it (for the entity graph). */
 export type FoundEntity = Entity & { sentences: number[] };
 
+/** A prose sentence's words with their capitals, and which neighbours could belong to one name. */
+interface CasedWords {
+  toks: string[];
+  /** Whether only spaces separate word i from the one before (a comma or bracket ends a name). */
+  joined: (i: number) => boolean;
+}
+
+function casedWords(text: string): CasedWords {
+  const matches = Array.from(text.matchAll(CASED_TOKEN));
+  return {
+    toks: matches.map((m) => m[0]),
+    joined: (i) => /^\s+$/.test(text.slice(matches[i - 1].index + matches[i - 1][0].length, matches[i].index))
+  };
+}
+
+/** The last word of the name starting at `start`: a run of capitalised words, joined by up to two connectors ("Bank of England"). */
+function nameEnd({ toks, joined }: CasedWords, start: number): number {
+  const continues = (i: number) => i < toks.length && isCapitalised(toks[i]) && joined(i);
+  let end = start;
+  for (;;) {
+    let next = end + 1;
+    if (!continues(next)) {
+      while (next < toks.length && next <= end + 2 && ENTITY_CONNECTORS.has(toks[next].toLowerCase()) && joined(next)) next += 1;
+      const connected = next > end + 1 && toks[end + 1].toLowerCase() !== 'the' && continues(next);
+      if (!connected) return end;
+    }
+    end = next;
+  }
+}
+
+const withoutDot = (word: string): string => word.toLowerCase().replace(/\.$/, '');
+
 /** Capitalised name candidates in prose sentences, keyed by lower-cased name. */
 function findCandidates(sentences: readonly Sentence[], totalWords: number): Map<string, Candidate> {
   const cands = new Map<string, Candidate>();
@@ -103,62 +135,31 @@ function findCandidates(sentences: readonly Sentence[], totalWords: number): Map
     const base = pos;
     pos += s.toks.length;
     if (!s.prose) return;
-    const matches = Array.from(s.text.matchAll(CASED_TOKEN));
-    const toks = matches.map((m) => m[0]);
-    // Tokens of one name may only be separated by spaces (a comma or bracket ends it)
-    const joined = (a: number, b: number) =>
-      /^\s+$/.test(s.text.slice((matches[a].index as number) + matches[a][0].length, matches[b].index));
-    let i = 0;
-    while (i < toks.length) {
-      if (!isCapitalised(toks[i])) {
-        i += 1;
-        continue;
-      }
-      let j = i;
-      for (;;) {
-        if (j + 1 < toks.length && isCapitalised(toks[j + 1]) && joined(j, j + 1)) {
-          j += 1;
-          continue;
-        }
-        let k = j + 1;
-        let connectors = 0;
-        while (k < toks.length && connectors < 2 && ENTITY_CONNECTORS.has(toks[k].toLowerCase()) && joined(k - 1, k)) {
-          k += 1;
-          connectors += 1;
-        }
-        if (connectors && toks[j + 1].toLowerCase() !== 'the' && k < toks.length && isCapitalised(toks[k]) && joined(k - 1, k)) {
-          j = k;
-          continue;
-        }
-        break;
-      }
-      let parts = toks.slice(i, j + 1);
+    const words = casedWords(s.text);
+    const { toks } = words;
+    for (let i = 0; i < toks.length; i++) {
+      if (!isCapitalised(toks[i])) continue;
+      const end = nameEnd(words, i);
       let start = i;
-      let honorific = i > 0 && HONORIFICS.has(toks[i - 1].toLowerCase().replace(/\.$/, ''));
+      let honorific = i > 0 && HONORIFICS.has(withoutDot(toks[i - 1]));
       // Drop leading stop words ("In London") and honorifics ("Dr Smith")
-      while (parts.length > 1) {
-        const lead = parts[0].toLowerCase().replace(/\.$/, '');
+      for (; start < end; start++) {
+        const lead = withoutDot(toks[start]);
         if (HONORIFICS.has(lead)) honorific = true;
         else if (!STOP_WORDS.has(lead)) break;
-        parts = parts.slice(1);
-        start += 1;
       }
-      const name = parts.join(' ');
-      const key = lowerKey(name);
-      const prev = start > 0 ? toks[start - 1].toLowerCase() : '';
-      const next = j + 1 < toks.length ? toks[j + 1].toLowerCase() : '';
-      if (!cands.has(key)) cands.set(key, { forms: new Map(), mentions: [] });
-      const c = cands.get(key)!;
+      const name = toks.slice(start, end + 1).join(' ');
+      const c = getOrAdd(cands, lowerKey(name), (): Candidate => ({ forms: new Map(), mentions: [] }));
       countInto(c.forms, name);
       c.mentions.push({
         si,
         at: Math.min(1, (base + start) / Math.max(1, totalWords)),
         sentenceStart: start === 0,
         honorific,
-        locative: LOCATIVES.has(prev),
-        speech: SPEECH_VERBS.has(next)
+        locative: LOCATIVES.has(toks[start - 1]?.toLowerCase()),
+        speech: SPEECH_VERBS.has(toks[end + 1]?.toLowerCase())
       });
-      i = j + 1;
+      i = end;
     }
   });
   return cands;
@@ -177,7 +178,7 @@ function mergeSurnames(cands: Map<string, Candidate>): Map<string, string> {
     if (owners.length !== 1) return;
     const owner = cands.get(owners[0])!;
     owner.mentions = owner.mentions.concat(c.mentions);
-    c.forms.forEach((n, f) => owner.forms.set(f, (owner.forms.get(f) || 0) + n));
+    c.forms.forEach((n, form) => countInto(owner.forms, form, n));
     surnames.set(owners[0], key);
     cands.delete(key);
   });
@@ -232,16 +233,10 @@ export function extractEntities(sentences: readonly Sentence[], totalWords: numb
   return keep
     .filter((e) => e.mentions.length >= 2)
     .map((e): FoundEntity => {
-      const forms = Array.from(e.forms.entries()).sort((a, b) => b[1] - a[1]).map(([f]) => f);
+      const forms = byCount(e.forms).map(([form]) => form);
       const longest = forms.slice().sort((a, b) => b.split(' ').length - a.split(' ').length || e.forms.get(b)! - e.forms.get(a)!)[0];
-      const bins = new Array<number>(SPREAD_BINS).fill(0);
-      const deciles = new Set<number>();
-      let first = 1;
-      for (const m of e.mentions) {
-        bins[Math.min(SPREAD_BINS - 1, Math.floor(m.at * SPREAD_BINS))] += 1;
-        deciles.add(Math.min(9, Math.floor(m.at * 10)));
-        first = Math.min(first, m.at);
-      }
+      const spread = new SpreadCounter();
+      for (const m of e.mentions) spread.add(m.at);
       return {
         word: longest,
         key: `entity:${e.key}`,
@@ -251,7 +246,7 @@ export function extractEntities(sentences: readonly Sentence[], totalWords: numb
         forms: forms.length > 1 ? forms : undefined,
         also: e.surname ? [e.surname] : undefined,
         sentences: Array.from(new Set(e.mentions.map((m) => m.si))),
-        spread: { bins, first: Math.round(first * 100), coverage: deciles.size }
+        spread: spread.result()
       };
     })
     .sort((a, b) => b.freq - a.freq || a.spread.first - b.spread.first)

@@ -23,8 +23,10 @@ export async function sendWebResponse(res: ServerResponse, webRes: Response): Pr
     res.end(Buffer.from(await webRes.arrayBuffer()));
 }
 
-/** Handle GET /api/fetch-page. Returns false, without responding, for any other path. */
-/** `siteUrl` is the tool's public address, linked in the User-Agent; leave it out for local development. */
+/**
+ * Handle GET /api/fetch-page. Returns false, without responding, for any other path.
+ * `siteUrl` is the tool's public address, linked in the User-Agent; leave it out for local development.
+ */
 export async function serveFetchPage(req: IncomingMessage, res: ServerResponse, fallbackHost: string, siteUrl?: string): Promise<boolean> {
     if ((req.url ?? '').split('?')[0] !== FETCH_PAGE_PATH) return false;
     try {

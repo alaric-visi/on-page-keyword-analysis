@@ -1,4 +1,4 @@
-/* Print: a clean light report via the browser's Print / Save as PDF. The last layer, so it wins without !important. */
+/* Print: a clean report on white via the browser's Print / Save as PDF. The last layer, so it wins without !important. */
 @layer print {
   .print-header,
   .print-graph {
@@ -11,37 +11,9 @@
     }
 
     :root {
-      color-scheme: light;
       --surface-0: #fff;
       --surface-1: #fff;
-      --surface-2: #fff;
-      --surface-3: #f1f5f9;
-      --surface-inset: #f8fafc;
-      --fill-1: #f1f5f9;
-      --fill-2: #e2e8f0;
-      --border: #cbd5e1;
-      --border-light: #e2e8f0;
-      --border-strong: #94a3b8;
-      --text: #111827;
-      --text-muted: #4b5563;
-      --text-dim: #4b5563;
-      --accent: #0369a1;
-      --accent-text: #0369a1;
-      --accent-soft: #e0f2fe;
-      --accent-line: #7dd3fc;
-      --good: #047857;
-      --good-bg: #ecfdf5;
-      --good-border: #6ee7b7;
-      --warn: #b45309;
-      --warn-bg: #fffbeb;
-      --warn-border: #fcd34d;
-      --poor: #be123c;
-      --poor-bg: #fff1f2;
-      --poor-border: #fda4af;
-      --intent-txn: #b91c1c;
-      --intent-com: #b45309;
-      --intent-nav: #6d28d9;
-      --intent-inf: #1d4ed8;
+      --shadow-sm: none;
       --shadow-md: none;
     }
 
@@ -145,9 +117,18 @@
     .card {
       margin-bottom: 12pt;
       padding: 12pt;
-      border-color: var(--border);
-      box-shadow: none;
+      border: 1px solid var(--border);
       break-inside: auto;
+    }
+
+    .summary-card {
+      padding: 0;
+      border: none;
+    }
+
+    .group-tile,
+    .summary-facts {
+      border: 1px solid var(--border);
     }
 
     .health-metric-box,
@@ -194,22 +175,8 @@
       box-shadow: 0 0 0 2px #fff;
     }
 
-    .place-chip.strong {
-      color: #075985;
-    }
-
     .context-list li {
       border: 1px solid var(--border-light);
-      background: #f8fafc;
-    }
-
-    .context-list mark {
-      background: #fef08a;
-      color: #111827;
-    }
-
-    .spread .spread-base {
-      fill: #cbd5e1;
     }
 
     .summary-facts {

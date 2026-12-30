@@ -1,17 +1,15 @@
 /** A Markdown report of the analysis, for pasting into documents and tickets. */
-import type { CheckGroup, Comparison, Results } from '../../core';
+import type { Comparison, Results } from '../../core';
 import { capitalise, fmt, hostOf } from '../../shared/format';
-import { GROUP_LABELS, MATCH_TEXT, PLACE_LABELS, STATUS_TEXT } from '../labels';
+import { GROUP_LABELS, GROUP_ORDER, MATCH_TEXT, STATUS_TEXT, placeNames } from '../labels';
 
 /** Escape a table cell. */
 const cell = (s: unknown) => String(s).replace(/\|/g, '\\|').replace(/\n/g, ' ');
 const tableHead = (labels: string[]) => `| ${labels.join(' | ')} |\n|${labels.map(() => '---').join('|')}|\n`;
 const tableRow = (cells: unknown[]) => `| ${cells.join(' | ')} |\n`;
 
-const GROUPS: CheckGroup[] = ['content', 'onPage', 'target'];
-
 function overview(r: Results): string {
-  const groups = GROUPS.flatMap((g) => {
+  const groups = GROUP_ORDER.flatMap((g) => {
     const score = r.score.groups[g]?.score;
     return typeof score === 'number' ? [`${GROUP_LABELS[g]} ${score}`] : [];
   });
@@ -59,7 +57,7 @@ function placement(r: Results): string {
 function keywords(r: Results): string {
   let md = `\n## Top keywords\n${tableHead(['Keyword', 'Count', 'Density', 'Appears in'])}`;
   for (const k of r.highFrequencyKeywords.slice(0, 15)) {
-    md += tableRow([cell(k.word), k.freq, `${(k.density ?? 0).toFixed(2)}%`, (k.places || []).map((p) => PLACE_LABELS[p]).join(', ') || '—']);
+    md += tableRow([cell(k.word), k.freq, `${(k.density ?? 0).toFixed(2)}%`, placeNames(k.places).join(', ') || '—']);
   }
   md += '\n## Key phrases\n';
   md += r.keyPhrases.length

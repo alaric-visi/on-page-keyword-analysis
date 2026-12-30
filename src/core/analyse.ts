@@ -8,10 +8,10 @@ import { classifyPageIntent } from './intent';
 import { attachPlaces, buildPlacement, placementFields, serpPreview } from './placement';
 import { buildScore } from './scoring';
 import { sentencesOf } from './sentences';
-import { attachSpread, countTerms, rankTerms } from './terms';
+import { attachSpread, countTerms, rankTerms, type TermCounts } from './terms';
 import { READING_WPM, analyzeReadingLevel, longestSentences, movingTTR } from './text/readability';
-import type { Block, HttpInfo, HttpSummary, KeywordUse, OnPageSummary, Options, OptionsInput, PageData, Results, Source, Stats } from './types';
-import { collapse } from './util';
+import type { Block, HttpInfo, HttpSummary, KeywordUse, OnPageSummary, Options, OptionsInput, PageData, ReadingLevel, Results, Source, Stats } from './types';
+import { byCount, collapse } from './util';
 
 const MIN_CHARACTERS = 200;
 const MIN_CONTENT_WORDS = 10;
@@ -81,6 +81,27 @@ function onPageSummary(source: Source, page: PageData, blocks: readonly Block[])
   };
 }
 
+function buildStats(counts: TermCounts, reading: ReadingLevel, mattr: number, page: PageData | null): Stats {
+  return {
+    wordsProcessed: counts.totalWords,
+    uniqueWords: counts.uniqueWords,
+    contentWords: counts.contentWords,
+    uniqueContentWords: counts.canon.size,
+    repeatedPhrases: counts.repeatedPhrases,
+    extractionTime: 0,
+    readingScore: reading.score,
+    readingLevel: reading.level,
+    gradeLevel: reading.grade,
+    avgSentenceLength: reading.avgSentenceLength,
+    longSentences: reading.longSentences,
+    wordVariety: Math.round(mattr * 1000) / 1000,
+    avgWordLength: counts.avgWordLength,
+    sentenceCount: reading.sentences,
+    readingMinutes: Math.round((counts.totalWords / READING_WPM) * 10) / 10,
+    pageWords: page ? page.pageWords : null
+  };
+}
+
 /**
  * Analyse a source with options. Scored metrics are computed on a canonical
  * token stream that doesn't depend on the display options (stop words,
@@ -104,37 +125,18 @@ export function analyse(source: Source, input: OptionsInput = {}): Results {
 
   // Canonical metrics (independent of display options)
   const reading = analyzeReadingLevel(sentences);
-  const topContent = Array.from(counts.canon.entries()).sort((a, b) => b[1] - a[1]);
-  const topWord = topContent.length ? topContent[0][0] : '';
-  const topDensity = topContent.length ? (topContent[0][1] / totalWords) * 100 : 0;
+  const topContent = byCount(counts.canon);
+  const [topWord, topUses] = topContent[0];
   const mattr = movingTTR(counts.canonSeq, 50);
   const page = source.page || null;
   const url = source.url || null;
-
-  const stats: Stats = {
-    wordsProcessed: totalWords,
-    uniqueWords: counts.uniqueWords,
-    contentWords: counts.contentWords,
-    uniqueContentWords: counts.canon.size,
-    repeatedPhrases: counts.repeatedPhrases,
-    extractionTime: 0,
-    readingScore: reading.score,
-    readingLevel: reading.level,
-    gradeLevel: reading.grade,
-    avgSentenceLength: reading.avgSentenceLength,
-    longSentences: reading.longSentences,
-    wordVariety: Math.round(mattr * 1000) / 1000,
-    avgWordLength: counts.avgWordLength,
-    sentenceCount: reading.sentences,
-    readingMinutes: Math.round((totalWords / READING_WPM) * 10) / 10,
-    pageWords: page ? page.pageWords : null
-  };
+  const http = source.http || null;
 
   const pageIntent = classifyPageIntent({
     page,
     blocks,
     url,
-    title: page && page.headAvailable ? page.title.text : source.title || '',
+    title: page?.headAvailable ? page.title.text : source.title || '',
     contentWords: totalWords,
     text: blocks.map((b) => b.text).join('\n')
   });
@@ -144,9 +146,8 @@ export function analyse(source: Source, input: OptionsInput = {}): Results {
   const fields = placementFields(source, blocks);
   const targetResult = target ? analyseTarget(target, { sentences, totalWords, fields, pageIntent, topWord }) : null;
   const secondary = options.secondary.map((term) => keywordUse(term, { sentences, totalWords, fields })).filter((k): k is KeywordUse => k !== null);
-  const http = source.http || null;
   const score = buildScore({
-    content: contentChecks({ reading, words: totalWords, mattr, topWord, topDensity, topWords: topContent.slice(0, 3).map(([w]) => w) }),
+    content: contentChecks({ reading, words: totalWords, mattr, topWord, topDensity: (topUses / totalWords) * 100, topWords: topContent.slice(0, 3).map(([w]) => w) }),
     onPage: page ? onPageChecks(page, { blocks, contentWords: totalWords, url, target, http }) : null,
     target: targetResult ? targetResult.checks : null
   });
@@ -163,7 +164,7 @@ export function analyse(source: Source, input: OptionsInput = {}): Results {
     via: source.via || null,
     timestamp: new Date().toISOString(),
     options,
-    stats,
+    stats: buildStats(counts, reading, mattr, page),
     score,
     pageIntent,
     onPage: page ? onPageSummary(source, page, blocks) : null,

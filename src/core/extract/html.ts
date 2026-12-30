@@ -1,7 +1,7 @@
 /** HTML → readable content blocks, plus page metadata for the on-page checks. */
 import { wordsOf } from '../text/tokens';
 import type { Block, BlockType, Extracted, LinkStats, PageData } from '../types';
-import { collapse, hostKey, safeUrl } from '../util';
+import { collapse, countInto, decodeOr, hostKey, robotsDirectives, safeUrl } from '../util';
 
 /** Elements that never hold readable text (removed before counting page words). */
 const NON_TEXT_SELECTORS = ['script', 'style', 'noscript', 'iframe', 'svg', 'canvas', 'template', 'object', 'embed'];
@@ -98,9 +98,9 @@ function densestParagraphContainer(rootEl: Element): Element | null {
     if (len < 40) return;
     const parent = p.parentElement;
     if (!parent) return;
-    scores.set(parent, (scores.get(parent) || 0) + len);
+    countInto(scores, parent, len);
     const grand = parent.parentElement;
-    if (grand) scores.set(grand, (scores.get(grand) || 0) + len / 2);
+    if (grand) countInto(scores, grand, len / 2);
   });
   let best: Element | null = null;
   let bestScore = 0;
@@ -244,7 +244,7 @@ function collectPageData(doc: Document, url: string | null, headAvailable: boole
   const fileName = (img: Element) => {
     const src = img.getAttribute('src') || img.getAttribute('data-src') || '';
     const u = safeUrl(src, base);
-    const name = u ? decodeURIComponent(u.pathname.split('/').pop() || '') : src;
+    const name = u ? decodeOr(u.pathname.split('/').pop() || '') : src;
     return name.slice(0, 60) || '(no src)';
   };
 
@@ -258,11 +258,7 @@ function collectPageData(doc: Document, url: string | null, headAvailable: boole
     headAvailable: !!headAvailable,
     title: { text: titles.length ? collapse(titles[0].textContent) : '', count: titles.length },
     metaDescription: { text: descriptions[0] || '', count: descriptions.length },
-    robots: {
-      content: robotsContent,
-      noindex: /\b(noindex|none)\b/.test(robotsContent),
-      nofollow: /\b(nofollow|none)\b/.test(robotsContent)
-    },
+    robots: { content: robotsContent, ...robotsDirectives(robotsContent) },
     canonical: { count: canonicals.length, href: canonicalUrl ? canonicalUrl.href : canonicalHref },
     lang: collapse(doc.documentElement && doc.documentElement.getAttribute('lang')),
     viewport: metaByName(doc, 'viewport').length > 0,

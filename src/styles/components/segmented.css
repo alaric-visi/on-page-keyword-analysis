@@ -4,23 +4,24 @@
     display: inline-flex;
     flex-wrap: wrap;
     gap: 2px;
-    padding: 3px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--surface-inset);
+    padding: 4px;
+    border-radius: 20px;
+    background: var(--fill-2);
   }
 
   .segment {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    min-height: 28px;
-    padding: 4px 12px;
+    min-height: 32px;
+    padding: 4px 14px;
     border: none;
-    border-radius: 7px;
+    border-radius: var(--radius-full);
     background: transparent;
     color: var(--text-muted);
+    font-family: var(--font-display);
     font-size: var(--fs-base);
+    letter-spacing: -0.01em;
     font-weight: 500;
     transition: background var(--dur-fast) ease, color var(--dur-fast) ease;
   }
@@ -31,9 +32,9 @@
 
   .segment.active,
   .segment[aria-selected="true"] {
-    background: var(--accent-soft);
-    color: var(--accent-text);
-    font-weight: 600;
+    background: var(--surface-2);
+    color: var(--text);
+    box-shadow: var(--shadow-sm);
   }
 
   .segment-count {

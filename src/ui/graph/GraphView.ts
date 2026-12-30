@@ -11,12 +11,15 @@ import { select } from 'd3-selection';
 import 'd3-transition';
 import { zoom, zoomIdentity, type ZoomBehavior, type ZoomTransform } from 'd3-zoom';
 import type { Term, TermGraph, TermSet } from '../../core';
-import { capitalise, clamp, fmt, plural } from '../../shared/format';
-import { byId, downloadBlob, el, isMac, prefersReducedMotion } from '../dom';
+import { clamp, plural } from '../../shared/format';
+import { byId, downloadBlob, isMac, prefersReducedMotion } from '../dom';
+import { describeNode, showTooltip, type TermDisplay } from './describe';
+import { bestMatch, matchingNodes, neighbourIn } from './find';
 import { createLayout, STATIC_TICKS } from './layout';
-import { buildScene, otherEnd, type GLink, type GNode, type Scene } from './model';
-import { readTheme, topicColour, type Theme } from './palette';
-import { bounds, draw, nodeAt, type ViewState } from './renderer';
+import { buildScene, type GLink, type GNode, type Scene } from './model';
+import { readTheme, type Theme } from './palette';
+import { activeNode, bounds, draw, nodeAt, type ViewState } from './renderer';
+import { renderLegend, renderStats, renderSuggestions, renderTextAlternative, statsText } from './side';
 
 const MIN_ZOOM = 0.2;
 const MAX_ZOOM = 4;
@@ -24,12 +27,9 @@ const ZOOM_STEP = 1.4;
 const FIT_MAX = 1.5;
 const MOVE_MS = 350;
 const DOUBLE_TAP_MS = 400;
-const TOP_LINKS = 4;
 const FIT_PAD = 20;
 /** How far (as a log ratio) the canvas shape may drift from the layout's before laying out again. */
 const RESHAPE = 0.5;
-
-type Direction = 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown';
 
 interface DragSubject {
   node: GNode;
@@ -46,17 +46,6 @@ export interface GraphViewOptions {
   caption: () => string;
 }
 
-/** How a term's counts read in the tooltip and announcements, per term set. */
-function describeTerm(n: GNode, set: TermSet, showIntent: boolean): string[] {
-  const out: string[] = [];
-  if (set === 'related') out.push(`${plural(n.freq, 'use')} near the top keywords`, `${n.lift}× more likely there than by chance`);
-  else if (set === 'entities') out.push(plural(n.freq, 'mention'));
-  else out.push(`Used ${plural(n.freq, 'time')}${typeof n.density === 'number' ? `, ${n.density.toFixed(2)}% of words` : ''}`);
-  if (n.forms && n.forms.length > 1) out.push(`Also: ${n.forms.slice(1, 4).join(', ')}`);
-  if (showIntent && n.intent) out.push(`${capitalise(n.intent)} intent signal`);
-  return out;
-}
-
 export class GraphView {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
@@ -67,8 +56,7 @@ export class GraphView {
   private scene: Scene | null = null;
   private sim: Simulation<GNode, GLink> | null = null;
   private source: { terms: Term[]; graph: TermGraph } | null = null;
-  private set: TermSet = 'frequency';
-  private showIntent = false;
+  private display: TermDisplay = { set: 'frequency', showIntent: false };
   private visible = false;
   private needsFit = true;
   private drawQueued = false;
@@ -139,8 +127,7 @@ export class GraphView {
   // --- Data --------------------------------------------------------------------------
 
   setData(terms: Term[], graph: TermGraph, set: TermSet, showIntent: boolean): void {
-    this.set = set;
-    this.showIntent = showIntent;
+    this.display = { set, showIntent };
     if (this.source?.terms === terms && this.source.graph === graph) {
       this.renderSide();
       return;
@@ -165,11 +152,10 @@ export class GraphView {
     this.sim = createLayout(scene).on('tick', () => this.requestDraw());
     this.sim.tick(STATIC_TICKS);
 
-    const byKey = (n: GNode | null) => (n ? scene.nodes.find((m) => m.key === n.key) ?? null : null);
     const v = this.view;
     v.hover = null;
-    v.focus = byKey(v.focus);
-    v.selected = byKey(v.selected);
+    v.focus = this.nodeByKey(v.focus?.key);
+    v.selected = this.nodeByKey(v.selected?.key);
     v.isolated = null;
     this.applySearch();
     this.needsFit = true;
@@ -178,8 +164,16 @@ export class GraphView {
     this.requestDraw();
   }
 
+  private get nodes(): GNode[] {
+    return this.scene?.nodes ?? [];
+  }
+
+  private nodeByKey(key: string | null | undefined): GNode | null {
+    return this.nodes.find((n) => n.key === key) ?? null;
+  }
+
   setSelected(key: string | null): void {
-    this.view.selected = key ? this.scene?.nodes.find((n) => n.key === key) ?? null : null;
+    this.view.selected = this.nodeByKey(key);
     this.requestDraw();
   }
 
@@ -243,8 +237,8 @@ export class GraphView {
   private render(): void {
     if (!this.scene || !this.view.width) return;
     draw(this.ctx, this.scene, this.theme, this.view);
-    const shown = this.dragging ? null : this.view.hover ?? (this.view.keyboard ? this.view.focus : null);
-    if (shown) this.showTooltip(shown);
+    const shown = this.dragging ? null : activeNode(this.view);
+    if (shown) showTooltip(this.tooltip, shown, this.scene, this.theme, this.view, this.display);
     else this.hideTooltip();
   }
 
@@ -282,7 +276,7 @@ export class GraphView {
   }
 
   /** A transform that fits some nodes (all by default) in a width × height area, `top` pixels down. */
-  private fitTransform(width: number, height: number, nodes = this.scene?.nodes ?? [], top = FIT_PAD): ZoomTransform {
+  private fitTransform(width: number, height: number, nodes = this.nodes, top = FIT_PAD): ZoomTransform {
     if (!nodes.length) return zoomIdentity;
     const b = bounds(nodes);
     const pad = FIT_PAD;
@@ -426,9 +420,8 @@ export class GraphView {
     // A click focuses the canvas too; only keyboard focus shows the focused term
     canvas.addEventListener('focus', () => {
       if (!canvas.matches(':focus-visible')) return;
-      const nodes = this.scene?.nodes ?? [];
       this.view.keyboard = true;
-      if (!this.view.focus) this.view.focus = this.view.selected ?? nodes[0] ?? null;
+      if (!this.view.focus) this.view.focus = this.view.selected ?? this.nodes[0] ?? null;
       if (this.view.focus) this.announce(this.view.focus);
       this.requestDraw();
     });
@@ -445,7 +438,7 @@ export class GraphView {
         case 'ArrowRight':
         case 'ArrowUp':
         case 'ArrowDown': {
-          const next = focus ? this.neighbourIn(focus, e.key) : this.scene?.nodes[0];
+          const next = focus ? neighbourIn(this.nodes, focus, e.key, this.view.transform) : this.nodes[0];
           if (next) this.focusNode(next);
           break;
         }
@@ -482,66 +475,9 @@ export class GraphView {
     this.requestDraw();
   }
 
-  /** The nearest node in an arrow's direction, on screen. */
-  private neighbourIn(from: GNode, dir: Direction): GNode | null {
-    const t = this.view.transform;
-    const fx = t.applyX(from.x);
-    const fy = t.applyY(from.y);
-    let best: GNode | null = null;
-    let bestScore = Infinity;
-    for (const n of this.scene?.nodes ?? []) {
-      if (n === from) continue;
-      const dx = t.applyX(n.x) - fx;
-      const dy = t.applyY(n.y) - fy;
-      const ahead = dir === 'ArrowRight' ? dx : dir === 'ArrowLeft' ? -dx : dir === 'ArrowDown' ? dy : -dy;
-      const aside = dir === 'ArrowRight' || dir === 'ArrowLeft' ? Math.abs(dy) : Math.abs(dx);
-      if (ahead <= 1) continue;
-      const score = ahead + aside * 2;
-      if (score < bestScore) {
-        best = n;
-        bestScore = score;
-      }
-    }
-    return best;
-  }
-
-  /** A sentence about a term for screen readers. */
+  /** Read a term out to screen readers. */
   private announce(n: GNode): void {
-    const topic = this.scene?.topics[n.topic];
-    const linked = n.links.slice(0, TOP_LINKS).map((l) => otherEnd(l, n).word);
-    const parts = [n.word, ...describeTerm(n, this.set, this.showIntent)];
-    parts.push(topic ? `Topic: ${topic.name}` : 'Not in a topic');
-    if (linked.length) parts.push(`Linked to ${linked.join(', ')}`);
-    byId('graph-live').textContent = `${parts.join('. ')}.`;
-  }
-
-  // --- Tooltip -----------------------------------------------------------------------
-
-  private showTooltip(n: GNode): void {
-    const tip = this.tooltip;
-    const topic = this.scene?.topics[n.topic];
-    const rows: Node[] = [el('div', 'tooltip-title', n.word)];
-    for (const line of describeTerm(n, this.set, this.showIntent)) rows.push(el('div', 'tooltip-row', line));
-    const topicRow = el('div', 'tooltip-row tooltip-topic');
-    const dot = el('span', 'tooltip-swatch');
-    dot.style.background = n.topic >= 0 ? topicColour(this.theme, n.topic) : 'transparent';
-    if (n.topic < 0) dot.classList.add('hollow');
-    topicRow.append(dot, topic ? topic.name : 'Not in a topic');
-    rows.push(topicRow);
-    const linked = n.links.filter((l) => l.strength >= this.view.minStrength).slice(0, TOP_LINKS);
-    if (linked.length) rows.push(el('div', 'tooltip-row', `Linked: ${linked.map((l) => otherEnd(l, n).word).join(', ')}`));
-    rows.push(el('div', 'tooltip-hint', n.pinned ? 'Pinned · double-click to release' : 'Click for context · drag to pin'));
-    tip.replaceChildren(...rows);
-    tip.hidden = false;
-
-    const t = this.view.transform;
-    const x = t.applyX(n.x);
-    const top = t.applyY(n.y) - n.r * t.k - 10;
-    const below = top - tip.offsetHeight < 4;
-    const half = tip.offsetWidth / 2;
-    tip.classList.toggle('below', below);
-    tip.style.left = `${clamp(x, half + 6, Math.max(half + 6, this.view.width - half - 6))}px`;
-    tip.style.top = `${below ? t.applyY(n.y) + n.r * t.k + 10 : top}px`;
+    byId('graph-live').textContent = describeNode(n, this.scene, this.display);
   }
 
   private hideTooltip(): void {
@@ -579,7 +515,7 @@ export class GraphView {
         this.clearSearch();
       } else if (e.key === 'Enter') {
         e.preventDefault();
-        const best = this.bestMatch(search.value);
+        const best = bestMatch(this.nodes, search.value);
         if (best) {
           this.focusNode(best, true);
           this.options.onSelect(best.i);
@@ -590,7 +526,7 @@ export class GraphView {
     const strength = byId<HTMLInputElement>('graph-strength');
     strength.addEventListener('input', () => {
       this.view.minStrength = Number(strength.value);
-      this.renderStats();
+      renderStats(this.scene, this.view.minStrength);
       this.requestDraw();
     });
 
@@ -600,17 +536,10 @@ export class GraphView {
   }
 
   private applySearch(): void {
-    const q = byId<HTMLInputElement>('graph-search').value.trim().toLowerCase();
-    this.view.matches = q && this.scene ? new Set(this.scene.nodes.filter((n) => n.word.toLowerCase().includes(q))) : null;
-    const count = this.view.matches?.size;
-    byId('graph-search-count').textContent = q ? (count ? plural(count, 'match', 'matches') : 'No match') : '';
-  }
-
-  private bestMatch(query: string): GNode | null {
-    const q = query.trim().toLowerCase();
-    const nodes = this.scene?.nodes ?? [];
-    if (!q) return null;
-    return nodes.find((n) => n.word.toLowerCase() === q) ?? nodes.find((n) => n.word.toLowerCase().startsWith(q)) ?? nodes.find((n) => n.word.toLowerCase().includes(q)) ?? null;
+    const query = byId<HTMLInputElement>('graph-search').value;
+    const matches = matchingNodes(this.nodes, query);
+    this.view.matches = matches;
+    byId('graph-search-count').textContent = !matches ? '' : matches.size ? plural(matches.size, 'match', 'matches') : 'No match';
   }
 
   private clearSearch(): void {
@@ -630,7 +559,7 @@ export class GraphView {
 
   /** Release every pinned term and lay the graph out afresh. */
   private resetLayout(): void {
-    for (const n of this.scene?.nodes ?? []) n.pinned = false;
+    for (const n of this.nodes) n.pinned = false;
     this.layout(null);
   }
 
@@ -698,70 +627,20 @@ export class GraphView {
     ctx.font = `500 13px ${this.theme.font}`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText([this.options.caption(), this.statsText()].filter(Boolean).join(' · '), 20, height + caption / 2);
+    ctx.fillText([this.options.caption(), statsText(this.scene, this.view.minStrength)].filter(Boolean).join(' · '), 20, height + caption / 2);
     return canvas;
   }
 
-  // --- Legend, stats and the text alternative ----------------------------------------
+  // --- Around the canvas ---------------------------------------------------------------
+
+  private renderLegend(): void {
+    renderLegend(this.scene, this.theme, this.view.isolated, (topic) => this.isolate(topic));
+  }
 
   private renderSide(): void {
     this.renderLegend();
-    this.renderStats();
-    this.renderSummary();
-    const list = byId('graph-terms');
-    list.replaceChildren(...(this.scene?.nodes ?? []).map((n) => Object.assign(el('option'), { value: n.word })));
-  }
-
-  private renderLegend(): void {
-    const scene = this.scene;
-    const legend = byId('cluster-legend');
-    if (!scene) return legend.replaceChildren();
-    const items: HTMLElement[] = scene.topics.map((t) => {
-      const swatch = el('span', 'cluster-swatch');
-      swatch.style.background = topicColour(this.theme, t.index);
-      swatch.setAttribute('aria-hidden', 'true');
-      const btn = el('button', 'legend-topic');
-      btn.type = 'button';
-      btn.setAttribute('aria-pressed', String(this.view.isolated === t.index));
-      btn.setAttribute('aria-label', `${t.name}: ${plural(t.members.length, 'term')}. Show only this topic`);
-      btn.title = this.view.isolated === t.index ? 'Show every topic' : 'Show only this topic';
-      btn.append(swatch, el('span', 'legend-name', t.name), el('span', 'legend-count', fmt(t.members.length)));
-      btn.addEventListener('click', () => this.isolate(t.index));
-      const li = el('li');
-      li.appendChild(btn);
-      return li;
-    });
-    if (scene.loose.length) {
-      const li = el('li', 'legend-loose');
-      const swatch = el('span', 'cluster-swatch hollow');
-      swatch.setAttribute('aria-hidden', 'true');
-      li.append(swatch, el('span', 'legend-name', 'Not in a topic'), el('span', 'legend-count', fmt(scene.loose.length)));
-      items.push(li);
-    }
-    if (!scene.topics.length) items.unshift(el('li', 'legend-empty', 'No topics: too few terms share sentences.'));
-    legend.replaceChildren(...items);
-  }
-
-  private statsText(): string {
-    const scene = this.scene;
-    if (!scene) return '';
-    const shown = scene.links.filter((l) => l.strength >= this.view.minStrength).length;
-    const hidden = scene.links.length - shown;
-    const parts = [plural(scene.nodes.length, 'term'), plural(shown, 'link'), plural(scene.topics.length, 'topic')];
-    return `${parts.join(' · ')}${hidden ? ` (${plural(hidden, 'weaker link')} hidden)` : ''}`;
-  }
-
-  private renderStats(): void {
-    byId('graph-stats').textContent = this.statsText();
-    byId('graph-strength-value').textContent = this.view.minStrength ? `≥ ${this.view.minStrength.toFixed(2)}` : 'All';
-  }
-
-  private renderSummary(): void {
-    const scene = this.scene;
-    if (!scene) return;
-    this.canvas.setAttribute('aria-label', `Graph of ${plural(scene.nodes.length, 'term')} in ${plural(scene.topics.length, 'topic')}. Use the arrow keys to move between terms.`);
-    const topics = scene.topics.map((t, i) => `Topic ${i + 1}, ${t.name}: ${t.members.map((n) => n.word).join(', ')}`);
-    if (scene.loose.length) topics.push(`Not in a topic: ${scene.loose.map((n) => n.word).join(', ')}`);
-    byId('graph-summary').textContent = `Terms linked by the sentences they share. ${topics.join('. ')}. The table view lists the same terms.`;
+    renderStats(this.scene, this.view.minStrength);
+    renderSuggestions(this.scene);
+    renderTextAlternative(this.canvas, this.scene);
   }
 }
